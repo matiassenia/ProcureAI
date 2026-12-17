@@ -9,7 +9,8 @@ permissions:
 
 jobs:
   verify:
-    runs-on: ubuntu-latest
+    # Playwright 1.56.1 soporta Ubuntu 24.04; ubuntu-latest puede avanzar a una versión incompatible.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     env:
       TEST_DATABASE_URL: postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_test?connect_timeout=5
@@ -47,7 +48,9 @@ jobs:
         run: |
           npm ci
           npm run build
-          npx playwright install --with-deps chromium
+      - name: Instalar Chromium y dependencias para E2E
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
       - name: Smoke E2E sobre servicios reales
         working-directory: frontend
         run: npm run test:e2e
