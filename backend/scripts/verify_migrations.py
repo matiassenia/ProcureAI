@@ -24,8 +24,26 @@ def verify():
         revision = MigrationContext.configure(connection).get_current_revision()
     if revision is None:
         command.upgrade(config, "0001")
-    elif revision not in ("0001", "0002"):
+    elif revision not in ("0001", "0002", "0003"):
         raise ValueError("Versión de esquema inesperada en la base de migraciones")
+    if revision == "0003":
+        command.downgrade(config, "0002")
+    command.upgrade(config, "0002")
+    with engine.begin() as connection:
+        connection.execute(text("""INSERT INTO analyses (id, status, request, events, metrics, result, report, drafts)
+            VALUES ('a97d3210-d5f9-42ca-8bf3-69e900000003', 'pending_human_review', '{}', '[]', '[]',
+                    CAST(:result AS jsonb), CAST(:report AS jsonb), '[]') ON CONFLICT (id) DO NOTHING"""),
+            {"result": '{"migration_test":true}', "report": '{"legacy_report":true}'})
+    for action in ("upgrade", "downgrade", "upgrade"):
+        if action == "upgrade":
+            command.upgrade(config, "head")
+            command.check(config)
+            with engine.connect() as connection:
+                assert connection.execute(text("SELECT result FROM analysis_versions WHERE analysis_id = 'a97d3210-d5f9-42ca-8bf3-69e900000003' AND version = 1")).scalar_one() == {"migration_test": True}
+        else:
+            command.downgrade(config, "0002")
+        with engine.connect() as connection:
+            assert connection.execute(text("SELECT result FROM analyses WHERE id = 'a97d3210-d5f9-42ca-8bf3-69e900000003'")).scalar_one() == {"migration_test": True}
     content = "Documento ficticio anterior a M3"
     with engine.begin() as connection:
         connection.execute(text(
@@ -50,7 +68,8 @@ def verify():
                 "SELECT snapshot FROM evaluations WHERE id = 'a97d3210-d5f9-42ca-8bf3-69e900000001'"
             )).scalar_one() == {"mode": "fixtures", "migration_test": True}
     engine.dispose()
-    print("Migraciones verificadas: 0001 -> 0002 -> 0001 -> 0002; documento y evaluación anteriores conservados.")
+    print("Migraciones verificadas: 0001 -> 0003 -> 0001 -> 0003; documento y evaluación anteriores conservados.")
+    print("También 0002 -> 0003 -> 0002 -> 0003: resultado M3 conservado y versionado sin reextracción.")
 
 
 if __name__ == "__main__":

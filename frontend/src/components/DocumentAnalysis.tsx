@@ -22,7 +22,7 @@ async function jsonRequest<T>(url: string, options?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
-export function DocumentAnalysis() {
+export function DocumentAnalysis({ requisitionId, onReview }: { requisitionId?: string; onReview?: (id: string) => void }) {
   const [files, setFiles] = useState<File[]>([]);
   const [documents, setDocuments] = useState<UploadedDocument[]>([]);
   const [provider, setProvider] = useState<"simulated" | "openai">("simulated");
@@ -69,7 +69,7 @@ export function DocumentAnalysis() {
       });
       const created = await jsonRequest<Analysis>("/api/v1/analyses", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ request_id: crypto.randomUUID(), provider, scenario: "generator_demo_v1", documents: selections }),
+        body: JSON.stringify({ request_id: crypto.randomUUID(), provider, scenario: "generator_demo_v1", documents: selections, requisition_id: requisitionId || null }),
       });
       setRun(created); setLookupId(created.id);
       const result = await jsonRequest<Analysis>(`/api/v1/analyses/${created.id}/execute`, { method: "POST" });
@@ -85,8 +85,8 @@ export function DocumentAnalysis() {
   }
 
   return <section className="space-y-5 rounded-xl border border-slate-300 bg-white p-5" aria-labelledby="document-analysis-title">
-    <div><h2 id="document-analysis-title" className="text-xl font-semibold">Análisis documental · M3</h2>
-      <p className="mt-2 text-sm text-slate-600">Carga PDF con texto o TXT UTF-8. Requisito y cambio del escenario ficticio: 1.200 kW COP y 1 EUR = 1,10 USD.</p>
+    <div><h2 id="document-analysis-title" className="text-xl font-semibold">Carga y procesamiento documental</h2>
+      <p className="mt-2 text-sm text-slate-600">{requisitionId ? "Análisis vinculado a la requisición seleccionada. Comparación USD; otras monedas sin tasa explícita quedan no comparables." : "Escenario ficticio explícito: 1.200 kW COP y 1 EUR = 1,10 USD. Seleccione una requisición para usar su requisito."}</p>
       <p className="mt-1 text-xs text-slate-500">Hasta 10 documentos; por defecto 5 MiB y 50 páginas por archivo. PDF escaneados requieren OCR externo.</p></div>
     <div className="flex flex-wrap items-end gap-4">
       <label className="max-w-full text-sm font-medium">Documentos PDF o TXT
@@ -124,6 +124,7 @@ export function DocumentAnalysis() {
       {run.error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{run.error.message} ({run.error.code}). No se publica una recomendación parcial.</p>}
       <details className="text-sm"><summary className="cursor-pointer text-teal-800">Ver progreso del workflow</summary><ol className="mt-2 list-decimal pl-5">{run.events.map((event, index) => <li key={index}>{nodeLabels[event.node] ?? event.node}: {event.event === "completed" ? "Completado" : event.event === "started" ? "Inicio" : "Error"}</li>)}</ol></details>
       {run.result && <>
+        {onReview && <Button onClick={() => onReview(run.id)}>Abrir revisión persistida</Button>}
         <h3 className="font-semibold">Resultado documental: {run.result.evaluation.recommended_offer_id ?? "Sin ofertas comparables"}</h3>
         <p className="text-sm">Ranking por precio/plazo: {run.result.evaluation.ranking.join(" → ") || "Sin ranking"}. Revisión humana obligatoria.</p>
         <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-slate-50"><tr>{["Oferta", "Estado técnico", "Precio USD", "Entrega", "Garantía", "Duplicado"].map(label => <th scope="col" className="p-3" key={label}>{label}</th>)}</tr></thead>

@@ -50,3 +50,27 @@ de caídas. Su evolución a cola/checkpoints se decidirá por volumen y necesida
 
 Se incorpora CI básico y smoke de UI anticipadamente para comprobar M1/M2. Esto no
 completa la fase 6. No se despliega externamente ni se envían comunicaciones.
+
+### Entrega M4
+
+Implementados: interfaz empresarial React/TypeScript/Tailwind con Button basado en shadcn/ui,
+sidebar y navegación responsive/accesible, dashboard con contadores SQL, requisiciones manuales,
+listados paginados/filtrados, carga vinculada a requisición, comparador y revisión dividida.
+Los campos distinguen extraído, confirmado documentalmente y manual sin evidencia.
+
+Persistencia transaccional de correcciones/decisiones con motivos, UUID, fechas, valores
+original/previo/corregido y evidencia. Cada corrección/confirmación invoca el motor existente y
+genera evaluación, reporte y borradores nuevos. Versiones anteriores accesibles en solo lectura,
+descarga TXT y copia de consultas, sin envío. Control de concurrencia con revisión esperada y
+bloqueo SQL; 409 exige recarga. La aprobación requiere estado revisado y no crea una orden.
+
+Migración 0003 conserva resultados M3 como v1. Se incorporan pruebas backend, concurrencia
+con dos conexiones PostgreSQL y Playwright para los flujos M4, preservando regresión A/B/C/A2.
+Resultados ejecutados en `VERIFICATION.md`; decisión de arquitectura en ADR 0005.
+
+Límites explícitos: comparación USD, sin tasas configurables para nuevas requisiciones;
+creación/consulta de requisiciones con estado abierta, sin edición/cierre; visor PDF nativo
+con descarga alternativa; no hay OCR ni reportes PDF. Los registros se atribuyen al entorno
+de desarrollo, sin simular autenticación. M5 incorpora identidad/RBAC y auditoría protegida;
+M6 mantiene informes ampliados y automatización operativa. El workflow síncrono conserva
+la limitación de recuperación ante caída de M3. No se amplía silenciosamente a M5/M6.

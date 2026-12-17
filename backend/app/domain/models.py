@@ -33,11 +33,19 @@ class Reference(Model):
     page: int = Field(ge=1, strict=True)
     quote: Annotated[str, StringConstraints(strip_whitespace=False, min_length=1)]
     location: TextLocation | None = None
+    origin: Literal["document", "manual_requirement"] = "document"
 
 
 class Sourced(Model, Generic[T]):
     value: T
-    source: Reference
+    source: Reference | None = None
+    origin: Literal["extracted", "confirmed", "manual"] = "extracted"
+
+    @model_validator(mode="after")
+    def provenance_is_explicit(self):
+        if (self.origin == "manual") != (self.source is None):
+            raise ValueError("Un dato manual no tiene evidencia documental; los demás requieren fuente")
+        return self
 
 
 class PowerUnit(StrEnum):
@@ -71,7 +79,7 @@ class Offer(Model):
     def references_match_document(self):
         for name in type(self).model_fields:
             field = getattr(self, name)
-            if isinstance(field, Sourced) and field.source.document_id != self.document_id:
+            if isinstance(field, Sourced) and field.source and field.source.document_id != self.document_id:
                 raise ValueError("La fuente del campo debe pertenecer al documento de la oferta")
         return self
 

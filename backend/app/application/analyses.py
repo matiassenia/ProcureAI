@@ -15,10 +15,11 @@ from app.application.fixtures import load_fixtures
 from app.application.reporting import build_drafts, build_report
 from app.application.workflow import execute_workflow
 from app.domain.evaluation import detect_duplicates, evaluate, normalize_price
-from app.domain.models import Currency
+from app.domain.models import Currency, Requirement
 from app.infrastructure.config import Settings
 from app.infrastructure.llm import make_llm_provider
-from app.infrastructure.models import AnalysisDocumentRecord, AnalysisRecord, DocumentRecord
+from app.infrastructure.models import AnalysisDocumentRecord, AnalysisRecord, DocumentRecord, RequisitionRecord
+from app.application.reviews import save_version
 from app.infrastructure.observability import LangfuseMetadataObserver
 from app.infrastructure.storage import make_storage
 from app.infrastructure.text_extraction import extract_text, validate_upload
@@ -30,14 +31,17 @@ def analysis_response(record: AnalysisRecord) -> AnalysisResponse:
         status=record.status, current_node=record.current_node, provider=record.request["provider"],
         events=record.events, metrics=record.metrics, result=record.result if record.status == "pending_human_review" else None,
         drafts=record.drafts if record.status == "pending_human_review" else [], error=record.error,
+        revision=record.revision, review_state=record.review_state, requisition_id=record.requisition_id,
     )
 
 
 def create_analysis(session: Session, request: AnalysisRequest) -> AnalysisRecord:
     payload = request.model_dump(mode="json")
+    if request.requisition_id and session.get(RequisitionRecord, request.requisition_id) is None:
+        raise ProcessingError("requisition_not_found", "Requisición no encontrada.")
     existing = session.get(AnalysisRecord, request.request_id)
     if existing:
-        if existing.request != payload:
+        if AnalysisRequest.model_validate(existing.request).model_dump(mode="json") != payload:
             raise ProcessingError("idempotency_conflict", "El UUID ya corresponde a otra solicitud.")
         return existing
     for selection in request.documents:
@@ -46,7 +50,7 @@ def create_analysis(session: Session, request: AnalysisRequest) -> AnalysisRecor
             raise ProcessingError("document_not_found", "Seleccione documentos cargados, no fixtures históricos.")
     # El INSERT con conflicto protege también solicitudes concurrentes con el mismo UUID.
     session.execute(insert(AnalysisRecord).values(
-        id=request.request_id, status="queued", request=payload, events=[], metrics=[], drafts=[],
+        id=request.request_id, status="queued", request=payload, events=[], metrics=[], drafts=[], requisition_id=request.requisition_id,
     ).on_conflict_do_nothing(index_elements=["id"]))
     session.flush()
     record = session.get(AnalysisRecord, request.request_id, populate_existing=True)
@@ -75,6 +79,12 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
     session.refresh(record)
     request = AnalysisRequest.model_validate(record.request)
     scenario = load_fixtures()
+    requirement = scenario.requirement
+    if request.requisition_id:
+        requisition = session.get(RequisitionRecord, request.requisition_id)
+        requirement = Requirement.model_validate(requisition.technical_requirement)
+    # Las tasas ficticias del escenario nunca se aplican implícitamente a compras creadas por el usuario.
+    exchange_rates = [] if request.requisition_id else scenario.exchange_rates
     observer = LangfuseMetadataObserver(settings)
 
     def save():
@@ -153,12 +163,12 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
         ) for selection, doc, _ in state["documents"]]}
 
     def normalize(state):
-        rates = {rate.currency: rate.usd_per_unit for rate in scenario.exchange_rates}
+        rates = {rate.currency: rate.usd_per_unit for rate in exchange_rates}
         rates[Currency.USD] = Decimal("1")
         return {"normalized_prices": {offer.id: normalize_price(offer, rates) for offer in state["offers"]}}
 
     def technical(state):
-        evaluation = evaluate(state["offers"], scenario.requirement, scenario.exchange_rates)
+        evaluation = evaluate(state["offers"], requirement, exchange_rates)
         # Los nodos previos y evaluate utilizan los mismos helpers determinísticos.
         for item in evaluation.results:
             if item.duplicate_of != state["duplicates"].get(item.offer_id) or item.normalized_price_usd != state["normalized_prices"][item.offer_id]:
@@ -167,7 +177,7 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
 
     def register(state):
         result = AnalysisResult(
-            mode=request.provider, requirement=scenario.requirement, exchange_rates=scenario.exchange_rates,
+            mode=request.provider, requirement=requirement, exchange_rates=exchange_rates,
             documents=[metadata(doc) for _, doc, _ in state["documents"]],
             offers=state["offers"], evaluation=state["evaluation"],
         )
@@ -199,6 +209,7 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
 
     def pending(state):
         record.status = "pending_human_review"
+        save_version(session, record)
         save()
 
     execute_workflow({

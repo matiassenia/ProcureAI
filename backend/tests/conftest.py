@@ -23,7 +23,7 @@ def client():
         with Session(bind=connection, join_transaction_mode="create_savepoint") as session:
             app.dependency_overrides[get_session] = lambda: session
             try:
-                assert session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0002"
+                assert session.execute(text("SELECT version_num FROM alembic_version")).scalar_one() == "0003"
                 with TestClient(app) as test_client:
                     yield test_client, session
             finally:

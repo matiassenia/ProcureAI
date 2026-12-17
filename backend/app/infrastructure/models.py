@@ -58,6 +58,49 @@ class AnalysisRecord(Base):
     report: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
     drafts: Mapped[list[dict]] = mapped_column(JSONB)
     error: Mapped[dict | None] = mapped_column(JSONB, nullable=True)
+    requisition_id: Mapped[UUID | None] = mapped_column(ForeignKey("requisitions.id"), nullable=True, index=True)
+    revision: Mapped[int] = mapped_column(Integer, server_default="0")
+    review_state: Mapped[str] = mapped_column(String(40), server_default="pending_review")
+
+
+class RequisitionRecord(Base):
+    __tablename__ = "requisitions"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text)
+    technical_requirement: Mapped[dict] = mapped_column(JSONB)
+    comparison_currency: Mapped[str] = mapped_column(String(3))
+    status: Mapped[str] = mapped_column(String(30), server_default="open", index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AnalysisVersionRecord(Base):
+    __tablename__ = "analysis_versions"
+
+    analysis_id: Mapped[UUID] = mapped_column(ForeignKey("analyses.id"), primary_key=True)
+    version: Mapped[int] = mapped_column(Integer, primary_key=True)
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    result: Mapped[dict] = mapped_column(JSONB)
+    report: Mapped[dict] = mapped_column(JSONB)
+    drafts: Mapped[list[dict]] = mapped_column(JSONB)
+
+
+class ReviewRecord(Base):
+    __tablename__ = "reviews"
+
+    id: Mapped[UUID] = mapped_column(PGUUID(as_uuid=True), primary_key=True)
+    analysis_id: Mapped[UUID] = mapped_column(ForeignKey("analyses.id"), index=True)
+    revision: Mapped[int] = mapped_column(Integer)
+    evaluation_version: Mapped[int] = mapped_column(Integer)
+    kind: Mapped[str] = mapped_column(String(20))
+    state: Mapped[str] = mapped_column(String(40))
+    reason: Mapped[str] = mapped_column(Text)
+    changes: Mapped[dict] = mapped_column(JSONB)
+    actor: Mapped[str] = mapped_column(String(40), server_default="development_environment")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
 class AnalysisDocumentRecord(Base):

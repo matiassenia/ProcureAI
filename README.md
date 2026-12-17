@@ -1,8 +1,9 @@
 # ProcureAI
 
 Base de una plataforma de gestión documental, procura y evaluación trazable de ofertas.
-**Fases 1 y 2 y hito M3 implementados.** Motor determinístico, documentos PDF/TXT,
-almacenamiento local/S3, extracción estructurada y workflow LangGraph.
+**Fases 1 y 2, M3 y M4 implementados.** Motor determinístico, documentos PDF/TXT,
+almacenamiento local/S3, extracción estructurada, workflow LangGraph e interfaz empresarial
+con requisiciones y revisión humana persistida/versionada.
 La demo sin credenciales y la simulación permanecen disponibles. Ningún modo adjudica
 ni envía comunicaciones. La extracción OpenAI requiere selección explícita y credencial.
 
@@ -18,10 +19,11 @@ docker compose up -d --build
 docker compose ps -a
 ```
 
-Abrir **http://localhost:5173** y pulsar **Ejecutar demo con fixtures**.
+Abrir **http://localhost:5173**. El Dashboard muestra conteos de la base local.
+En **Demo fixtures**, pulsar **Ejecutar demo con fixtures** para el caso histórico.
 La migración se ejecuta como tarea previa al arranque de la API; no hay `create_all`.
 
-Para M3, en **Análisis documental**, seleccionar los cuatro archivos incluidos en
+En **Documentos**, seleccionar los cuatro archivos incluidos en
 `backend/fixtures/pdf/`, pulsar **Cargar documentos** y después **Analizar documentos cargados**.
 El proveedor por defecto es **Simulado · Sin IA ni credenciales**. Se procesa realmente
 el PDF con PyMuPDF; el simulado interpreta líneas reconocidas sin usar un modelo de IA.
@@ -30,7 +32,7 @@ el PDF con PyMuPDF; el simulado interpreta líneas reconocidas sin usar un model
 |---|---|---|
 | Frontend React vía Nginx | http://localhost:5173 | HTTP y Playwright |
 | FastAPI / OpenAPI | http://localhost:8000/docs | HTTP y evaluación persistida |
-| Liveness / readiness | `/health/live`, `/health/ready` en API | HTTP 200; revisión `0002` |
+| Liveness / readiness | `/health/live`, `/health/ready` en API | HTTP 200; revisión `0003` |
 | PostgreSQL | `127.0.0.1:5433` | Salud, migraciones e integración |
 | MinIO opcional | `127.0.0.1:9000` / consola `:9001` | Salud HTTP y flujo S3 real comprobados |
 
@@ -133,8 +135,9 @@ Ejemplo después de cargar documentos y obtener sus IDs:
 }
 ```
 
-`scenario` identifica explícitamente el requisito y cambio ficticios del caso. M3 no incorpora
-todavía edición de requisitos ni tasas de mercado. Se admiten hasta diez documentos con IDs
+`scenario` identifica explícitamente el requisito y cambio ficticios del caso. Opcionalmente
+`requisition_id` vincula el análisis al requisito creado por el usuario, sin aplicar tasas
+ficticias a esa requisición. No se incorporan tasas de mercado. Se admiten hasta diez documentos con IDs
 y etiquetas únicos. Mismo UUID con otra solicitud devuelve 409; repetir una ejecución
 terminal devuelve el resultado sin nuevas llamadas. Los estados son `queued`, `running`,
 `pending_human_review` y `failed`. No hay procesamiento comercial de resultados parciales.
@@ -247,8 +250,9 @@ $env:MIGRATION_TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-pass
 python backend/scripts/verify_migrations.py
 ```
 
-El script aplica 0001→0002→0001→0002 solo en una base terminada en `_migration_test`.
-La reversión elimina tablas/columnas M3 en esa base desechable, no toca la demo.
+El script comprueba 0001→0003→0001→0003 y 0002→0003→0002→0003 solo en una base
+terminada en `_migration_test`, conservando datos anteriores y versionando resultados M3.
+La reversión elimina datos de hitos posteriores en esa base desechable, no toca la demo.
 
 Frontend y smoke E2E (desde `frontend`, con la demo completa en ejecución):
 
@@ -262,8 +266,10 @@ npm run test:e2e
 En este host Windows la ejecución final usó `NODE_OPTIONS='--max-old-space-size=128 --max-semi-space-size=1'`
 por presión de memoria; comandos e incidencias reproducidos en `docs/VERIFICATION.md`.
 
-Los E2E cubren fixtures, error HTTP simulado, cuatro PDF con reporte/consultas y PDF corrupto,
-con un worker para acotar memoria. GitHub Actions reproduce estos pasos; su ejecución remota queda
+Los siete E2E cubren fixtures, errores HTTP, cuatro PDF con reporte/consultas, PDF corrupto,
+requisiciones, revisión/corrección, decisiones, concurrencia en dos pestañas, versiones y navegación
+responsive, con un worker para acotar memoria. La suite backend final M4 dio **105 passed**
+con PostgreSQL y MinIO locales. GitHub Actions reproduce estos pasos; su ejecución remota queda
 pendiente hasta subir el repositorio.
 
 ## Estructura y decisiones
@@ -276,7 +282,7 @@ backend/
   app/application/             Fixtures, contratos y coordinación
   app/infrastructure/          Configuración, SQLAlchemy y PostgreSQL
   app/api/ / app/main.py        HTTP, esquemas y salud
-  migrations/                  Alembic 0001 y 0002
+   migrations/                  Alembic 0001–0003
   fixtures/                    A, B, C, A2 y escenario TXT; cuatro PDF en pdf/
   scripts/                     Generación de PDF y comprobación de migraciones
   tests/                       Reglas, extracción, proveedores, API, PostgreSQL y S3
@@ -290,14 +296,66 @@ docs/
   ARCHITECTURE.md               Límites, datos y seguridad
   ROADMAP.md                    Ejercicio de tres horas y portfolio ampliado
   VERIFICATION.md               Evidencia real de esta ejecución
-  adr/                         Decisiones 0001–0004
+   adr/                         Decisiones 0001–0005
 ```
+
+## Recorrido M4
+
+1. **Requisiciones:** crear título, descripción, potencia mínima, unidad y régimen. La moneda
+   admitida es USD, base actual del motor. El requisito queda identificado como aporte manual.
+2. Abrir la requisición y **Cargar ofertas para esta requisición**, cargar PDF/TXT y procesar
+   con **Simulado · Sin IA ni credenciales**. Sin selección se usa el escenario ficticio explícito.
+3. **Abrir revisión persistida:** comparar precio original/normalizado, diferencia en USD,
+   potencia/régimen, entrega, garantía, faltantes, elegibilidad y duplicados. Acceder a la oferta
+   para revisar el original, su página y los campos con citas.
+4. Confirmar con cita válida o corregir como dato manual sin evidencia documental; indicar motivo.
+   Se conserva valor original, anterior y nuevo, fuente, UUID y fecha. Cada cambio reevalúa
+   mediante el motor determinístico y regenera reporte/borradores en una versión nueva.
+5. Registrar decisión justificada: pendiente, requiere aclaración, revisado, recomendación
+   aprobada o rechazada. Para aprobar debe existir recomendación y registrarse antes «Revisado».
+   Corregir después vuelve a pendiente sin borrar decisiones previas.
+6. Consultar historial/versiones; las históricas son de solo lectura y están marcadas como
+   obsoletas. Descargar reportes y consultas TXT o copiar borradores. No hay envío.
+
+Las revisiones se identifican como **entorno de desarrollo, sin identidad autenticada**.
+`expected_revision` es obligatorio para escribir; una revisión obsoleta devuelve **409** y
+requiere recarga explícita. Aprobar una recomendación no crea una orden de compra.
+
+### API M4
+
+| Método y ruta | Función |
+|---|---|
+| `GET /api/v1/dashboard` | Conteos SQL reales |
+| `POST /api/v1/requisitions` | Crear requisito técnico manual; `minimum_power` como cadena decimal |
+| `GET /api/v1/requisitions` | Listar con `q`, `status=open`, `offset`, `limit` (máximo 100) |
+| `GET /api/v1/requisitions/{id}` | Detalle y fechas |
+| `GET /api/v1/analyses` | Listar con `status`, `review_state`, `requisition_id`, `offset`, `limit` |
+| `POST /api/v1/analyses/{id}/corrections` | Corregir/confirmar y generar nueva evaluación transaccional |
+| `POST /api/v1/analyses/{id}/decisions` | Decisión con justificación y revisión esperada |
+| `GET /api/v1/analyses/{id}/reviews` | Historial paginado de decisiones y cambios |
+| `GET /api/v1/analyses/{id}/versions` | Índice paginado con versión actual |
+| `GET /api/v1/analyses/{id}/versions/{version}` | Snapshot, reporte y consultas históricos |
+| `GET /api/v1/analyses/{id}/comparison` | Diferencias monetarias Decimal respecto a la recomendación |
+| `GET /api/v1/analyses/{id}/report?version=1&download=true` | Reporte histórico TXT; sin `version`, última evaluación |
+| `GET /api/v1/analyses/{id}/drafts?version=1&download=true` | Consultas históricas TXT; sin `version`, última evaluación |
+
+Ejemplo de corrección manual:
+
+```json
+{"expected_revision":0,"offer_id":"A","field":"price","origin":"manual","value":"200000","reason":"Precio aportado para revisión comercial"}
+```
+
+Confirmar usa `origin=confirmed` y `evidence={"value":"1200","page":1,"quote":"Potencia: 1200 kW COP"}`
+del mismo valor. Se valida contra el documento original. Modo manual no admite evidencia.
+Valor nulo manual elimina el campo actual, conservando el original y las versiones anteriores.
 
 ## Alcance pendiente y próximo hito
 
-**Próximo: M4**, revisión editable de propuestas y evidencia, confirmaciones humanas persistidas
-y dashboard profesional. Se anticiparon reportes JSON/TXT, consultas en borrador y UI mínima
-por petición expresa de M3; no completa M4 ni M6. Siguen pendientes OCR, autenticación/RBAC,
-auditoría protegida, prueba externa OpenAI y verificación de Langfuse real.
+**Próximo: M5**, autenticación/RBAC y auditoría protegida. Permanecen pendientes OCR,
+tasas configurables, edición/cierre de requisiciones, informes PDF, ejecución durable tras caída,
+prueba externa OpenAI y verificación de Langfuse real. El motor actual compara en USD;
+ofertas EUR de requisiciones nuevas quedan no comparables sin una tasa explícita implementada.
+La demo fixtures sigue independiente; la revisión editable corresponde al análisis documental.
+M4 no completa M5/M6. Resultados ejecutados y límites en `docs/VERIFICATION.md`.
 
 El alcance de tres horas original y el desarrollo ampliado se distinguen en [ROADMAP](docs/ROADMAP.md).

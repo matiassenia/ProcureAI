@@ -2,7 +2,7 @@ export interface Reference {
   document_id: string; page: number; quote: string;
   location?: { char_start: number; char_end: number; bounding_boxes: number[][] } | null;
 }
-export interface Sourced<T> { value: T; source: Reference }
+export interface Sourced<T> { value: T; source: Reference | null; origin?: "extracted" | "confirmed" | "manual" }
 export interface Offer {
   id: string;
   document_id: string;
@@ -37,6 +37,9 @@ export interface AnalysisResult {
 }
 
 export interface Analysis {
+  revision: number;
+  review_state: string;
+  requisition_id: string | null;
   id: string;
   provider: "simulated" | "openai";
   status: "queued" | "running" | "pending_human_review" | "failed";

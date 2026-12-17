@@ -1,11 +1,11 @@
 # Verificación real — 17 de diciembre de 2026
 
-**Estado actual M3:** 94 pruebas backend aprobadas con PostgreSQL y MinIO reales; cuatro
+**Estado actual M4:** 105 pruebas backend aprobadas con PostgreSQL y MinIO reales; siete
 E2E aprobados; migraciones reversibles con datos anteriores conservados. OpenAI y Langfuse
 se verificaron con transportes controlados, sin llamadas a servicios externos reales.
 
 Las secciones iniciales conservan la evidencia histórica de M1/M2. La sección
-**Verificación M3** al final detalla el estado actual y sus incidencias.
+**Verificación M3** conserva su evidencia; **Verificación M4** al final detalla el estado actual.
 
 ## Entorno inspeccionado
 
@@ -208,3 +208,101 @@ o dobles controlados. No se sustituyó MinIO por otro servidor S3 ni por fixture
 
 Siguiente hito: **M4**, revisión editable basada en evidencia y registro explícito de
 confirmaciones humanas, manteniendo la recomendación sin adjudicación ni envío automático.
+
+## Verificación M4
+
+### Regresión inicial y entorno
+
+- Revisados AGENTS.md, README, arquitectura, roadmap, verificación histórica y ADR 0001–0004,
+  implementación, pruebas, configuración y estado Git. Repositorio limpio inicialmente,
+  commit base `5647cb2` (`feat: implement procurement platform and AI document workflow`).
+- El primer `python -m pytest` utilizó Python del sistema y falló por ausencia de `pymupdf`.
+  Se utilizó el entorno `.venv` existente: **81 passed, 13 skipped** sin servicios de integración.
+- Docker Desktop estaba detenido y el smoke inicial devolvió cuatro conexiones rechazadas.
+  Se ejecutó `docker desktop start` y se iniciaron servicios Compose del proyecto.
+- Antes de modificar implementación: **92 passed, 2 skipped** con PostgreSQL migrado a 0002;
+  las omisiones correspondían exclusivamente a MinIO opcional. Build TypeScript/Vite correcto
+  y **4 E2E passed** sobre servicios reales. No se reescribió el motor determinístico.
+
+### Resultados finales ejecutados
+
+| Comprobación | Resultado real M4 |
+|---|---|
+| Backend completo | **105 passed**, ninguna omitida, dos advertencias de dependencias |
+| PostgreSQL | Integración en `procureai_test`, esquema 0003 |
+| MinIO | Perfil `storage` iniciado, salud HTTP 200; pruebas S3 y workflow API reales aprobados |
+| Concurrencia PostgreSQL | Dos sesiones/conexiones simultáneas: una guarda, otra detecta conflicto; un solo registro de decisión |
+| Frontend instalación | `npm ci` correcto; registro informó cero vulnerabilidades |
+| Frontend local | `npm run build` correcto, TypeScript y Vite |
+| Frontend Docker | Build correcto con la última UI; servicio HTTP 200 |
+| Playwright Chromium | **7 passed (10.1s)**, un worker, sin reintentos |
+| Compose | `config --quiet`, build de api/migrate/frontend y arranque `--wait` correctos |
+| Migración demo | Tarea `migrate` con salida 0; readiness 0003 |
+| Alembic check | Sin operaciones pendientes en base de pruebas y contenedor API |
+| Reversibilidad | 0001→0003→0001→0003 y 0002→0003→0002→0003 aprobadas |
+| Conservación al migrar | Documento/evaluación anteriores y resultado M3 conservados; resultado M3 copiado a v1 sin reextracción |
+| HTTP | Liveness/readiness, frontend, OpenAPI y salud MinIO correctos |
+| Dependencias Python | `pip check`: sin requisitos rotos |
+| Diferencias Git | `git diff --check` correcto; sin commit ni push |
+
+Suite final desde `backend`, usando `.venv`:
+
+```powershell
+$env:TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_test?connect_timeout=5'
+$env:S3_TEST_ENDPOINT='http://127.0.0.1:9000'
+python -m pytest
+```
+
+Se ejecutó además la suite sin endpoint S3 tras M4: **103 passed, 2 skipped**. No requiere
+servicios de IA externos. Las pruebas de integración habituales revierten su transacción;
+la prueba con dos conexiones confirma un registro propio y lo elimina explícitamente al terminar.
+
+El verificador de migraciones se ejecutó con `MIGRATION_TEST_DATABASE_URL` sobre la base
+desechable `procureai_m3_migration_test`, reutilizada para la comprobación de M4. No se
+revirtieron las bases de demo/pruebas ni se eliminaron datos de usuario. Los E2E crean datos
+ficticios en la demo local y conservan esos análisis para poder inspeccionarlos.
+
+### Cobertura M4
+
+- Creación/consulta de requisiciones, UUID, fechas, requisito tipado y procedencia manual.
+- Rechazo de floats, NaN, campos extra, moneda no soportada y datos inválidos.
+- Búsqueda, paginación, filtros y contadores SQL; vinculación de análisis a requisición.
+- Requisito específico aplicado por el motor; ninguna tasa ficticia aplicada a compras nuevas.
+- Carga/procesamiento PDF y regresión A/B/C/A2: ranking A→C, C USD 187000, B requiere
+  aclaración y A2 excluida como duplicado. PDF corrupto conservado con error explícito.
+- Correcciones manuales, confirmación documental y rechazo de página/cita/valor inexistentes.
+- Conservación de bytes originales y v1; original/previo/corregido, evidencia, UUID, motivo y fecha.
+- Reevaluación automática: cambiar precio A a 200000 recomienda C; cambiar potencia A a 1100
+  la excluye técnicamente; completar garantía de C actualiza los borradores.
+- Estados humanos, justificación obligatoria, aprobación precedida por revisión y rechazo.
+- Corrección posterior invalida el estado vigente y conserva decisiones previas.
+- Conflicto 409 con revisión obsoleta, tanto API como dos pestañas en navegador; bloqueo real
+  comprobado además con dos conexiones PostgreSQL concurrentes.
+- Reportes/borradores versionados: actuales por defecto, históricos explícitos y marcados,
+  histórico de solo lectura, descarga de TXT y copia de borrador sin envío.
+- Dashboard, sidebar, navegación a todas las áreas M4 y pantalla móvil de 390 px sin overflow
+  horizontal global. Controles con labels, foco y enlace de salto; no se afirma auditoría WCAG.
+- Recuperación después de cita inválida, entrada inválida y HTTP 503 controlado. No se publica
+  una recomendación parcial después de errores de procesamiento.
+
+### Incidencias corregidas y límites
+
+- Una aserción inicial esperaba `185000.00` como precio extraído, pero el parser preserva
+  `185000`; se compara con el snapshot original. El precio normalizado conserva centavos.
+- El mapeo genérico de sufijo `not_found` daba 404 a evidencia inválida. Se limitaron los 404
+  a recursos inexistentes; evidencia inválida devuelve 422 y no modifica revisión/versiones.
+- Un E2E nuevo usaba `getByLabel` exacto sobre un select y agotó el timeout. Se cambió al
+  selector por rol/nombre accesible; prueba específica y suite completa posteriores aprobadas.
+- Persisten las dos advertencias previas de Starlette/AnyIO y serialización LangGraph.
+- Comparación solo USD. No se implementó editor de tasas; EUR de requisiciones nuevas queda
+  no comparable. Requisiciones: creación/consulta y estado abierta, sin edición ni cierre.
+- La revisión corresponde a análisis documentales. La demo fixtures conserva su contrato
+  histórico independiente; no se presenta como ingesta ni extracción LLM.
+- El visor es nativo del navegador y tiene descarga alternativa. Se verificaron iframe/enlace,
+  original recuperado y página de evidencia; no se afirma OCR ni renderizado pixel-perfect.
+- Sondeo de revisiones implementado; el conflicto 409 y recuperación manual se comprobaron
+  en dos pestañas. No se simula identidad autenticada: actor de entorno de desarrollo.
+- No hay autenticación/RBAC ni auditoría protegida contra acceso SQL (M5), reportes PDF,
+  recuperación durable de caídas, envío, despliegue externo, OpenAI real ni Langfuse real.
+- CI está configurado para ejecutar las suites ampliadas por descubrimiento; no se ejecutó
+  en GitHub. No hubo commit, push, credenciales reales ni comunicaciones externas.

@@ -18,6 +18,7 @@ class AnalysisRequest(Model):
     provider: Literal["simulated", "openai"]
     scenario: Literal["generator_demo_v1"]
     documents: list[AnalysisDocument] = Field(min_length=1, max_length=10)
+    requisition_id: UUID | None = None
 
     @model_validator(mode="after")
     def unique_documents_and_labels(self):
@@ -58,3 +59,6 @@ class AnalysisResponse(Model):
     drafts: list[DraftQuery]
     error: dict | None
     human_review_required: Literal[True] = True
+    revision: int = 0
+    review_state: str = "pending_review"
+    requisition_id: UUID | None = None

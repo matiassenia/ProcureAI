@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.api.schemas import DemoRequest, DocumentResponse, EvaluationSnapshot
 from app.api.document_routes import router as document_router
+from app.api.review_routes import router as review_router
 from app.api.upload_limit import UploadLimitMiddleware
 from app.application.errors import ProcessingError
 from app.application.demo import run_demo
@@ -25,14 +26,15 @@ app.add_middleware(
     allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
 )
 app.include_router(document_router)
+app.include_router(review_router)
 
 
 @app.exception_handler(ProcessingError)
 async def processing_error(request: Request, exc: ProcessingError):
     status = 422
-    if exc.code.endswith("not_found"):
+    if exc.code in ("document_not_found", "analysis_not_found", "requisition_not_found", "offer_not_found"):
         status = 404
-    elif exc.code in ("idempotency_conflict", "analysis_running"):
+    elif exc.code in ("idempotency_conflict", "analysis_running", "review_conflict"):
         status = 409
     elif exc.code == "document_too_large":
         status = 413
@@ -55,7 +57,7 @@ def live():
 @app.get("/health/ready")
 def ready(session: Session = Depends(get_session)):
     version = session.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    if version != "0002":
+    if version != "0003":
         raise HTTPException(503, "La versión del esquema no coincide con la aplicación.")
     return {"status": "ready", "schema_revision": version}
 

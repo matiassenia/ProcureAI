@@ -1,7 +1,7 @@
 from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, Query
 from fastapi.responses import Response
 from sqlalchemy.orm import Session
 
@@ -13,7 +13,8 @@ from app.application.ports import DocumentStorage
 from app.application.reporting import render_report
 from app.infrastructure.config import get_settings
 from app.infrastructure.database import get_session
-from app.infrastructure.models import AnalysisRecord, DocumentRecord
+from app.infrastructure.models import AnalysisRecord, DocumentRecord, AnalysisVersionRecord
+from app.application.reviews import latest_version
 from app.infrastructure.storage import get_storage, make_storage
 
 router = APIRouter(prefix="/api/v1", tags=["Documentos y análisis M3"])
@@ -43,11 +44,11 @@ def get_metadata(document_id: str, session: Session = Depends(get_session)):
 
 
 @router.get("/documents/{document_id}/original")
-def download_original(document_id: str, session: Session = Depends(get_session)):
+def download_original(document_id: str, inline: bool = False, session: Session = Depends(get_session)):
     record = uploaded_document(session, document_id)
     data = verified_original(record, make_storage(get_settings(), record.storage_backend))
     return Response(content=data, media_type=record.content_type, headers={
-        "Content-Disposition": "attachment; filename*=UTF-8''" + quote(record.original_name, safe=""),
+        "Content-Disposition": ("inline" if inline else "attachment") + "; filename*=UTF-8''" + quote(record.original_name, safe=""),
         "X-Content-Type-Options": "nosniff",
     })
 
@@ -75,21 +76,41 @@ def analysis_status(run_id: UUID, session: Session = Depends(get_session)):
 
 
 @router.get("/analyses/{run_id}/report")
-def get_report(run_id: UUID, download: bool = False, session: Session = Depends(get_session)):
+def get_report(run_id: UUID, download: bool = False, version: int | None = Query(None, ge=1), session: Session = Depends(get_session)):
     record = find_analysis(session, run_id)
     if record.status != "pending_human_review" or record.report is None:
         raise HTTPException(409, "El reporte no está disponible hasta finalizar el análisis.")
+    current = latest_version(session, run_id)
+    selected = version or current
+    snapshot = session.get(AnalysisVersionRecord, (run_id, selected))
+    if snapshot is None:
+        raise HTTPException(404, "Versión no encontrada.")
+    report = {**snapshot.report, "evaluation_version": selected, "is_current": selected == current,
+              "current_review_state": record.review_state if selected == current else None,
+              "current_review_revision": record.revision if selected == current else None}
     if not download:
-        return {"run_id": str(record.id), **record.report}
-    return Response(content=render_report(record.report), media_type="text/plain; charset=utf-8", headers={
-        "Content-Disposition": f'attachment; filename="procureai-{record.id}.txt"',
+        return {"run_id": str(record.id), **report}
+    text = f"Evaluación v{selected} · {'Actual' if selected == current else 'HISTÓRICA / OBSOLETA'}\n" + render_report(report)
+    return Response(content=text, media_type="text/plain; charset=utf-8", headers={
+        "Content-Disposition": f'attachment; filename="procureai-{record.id}-v{selected}.txt"',
         "X-Content-Type-Options": "nosniff",
     })
 
 
 @router.get("/analyses/{run_id}/drafts")
-def get_drafts(run_id: UUID, session: Session = Depends(get_session)):
+def get_drafts(run_id: UUID, version: int | None = Query(None, ge=1), download: bool = False, session: Session = Depends(get_session)):
     record = find_analysis(session, run_id)
     if record.status != "pending_human_review":
         raise HTTPException(409, "Las consultas todavía no están disponibles.")
-    return {"run_id": str(record.id), "status": "draft_not_sent", "drafts": record.drafts}
+    current = latest_version(session, run_id)
+    selected = version or current
+    snapshot = session.get(AnalysisVersionRecord, (run_id, selected))
+    if snapshot is None:
+        raise HTTPException(404, "Versión no encontrada.")
+    if download:
+        text = f"Evaluación v{selected} · {'Actual' if selected == current else 'HISTÓRICA / OBSOLETA'}\n\n"
+        text += "\n\n".join(item["subject"] + "\n" + item["body"] for item in snapshot.drafts)
+        return Response(content=text, media_type="text/plain; charset=utf-8", headers={
+            "Content-Disposition": f'attachment; filename="consultas-{run_id}-v{selected}.txt"'})
+    return {"run_id": str(record.id), "status": "draft_not_sent", "evaluation_version": selected,
+            "is_current": selected == current, "drafts": snapshot.drafts}

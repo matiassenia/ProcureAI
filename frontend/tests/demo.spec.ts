@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 test("demo real: comparación, datos ausentes y evidencia", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#demo");
   await expect(page.getByText("Demostración · Fixtures · Sin IA")).toBeVisible();
   await page.getByRole("button", { name: "Ejecutar demo con fixtures" }).click();
   await expect(page.getByRole("heading", { name: "Recomendación para revisión: A", exact: true })).toBeVisible();
@@ -19,7 +19,7 @@ test("demo real: comparación, datos ausentes y evidencia", async ({ page }) => 
 
 test("errores de API visibles y botón disponible para reintento", async ({ page }) => {
   await page.route("**/api/v1/demo/evaluations", route => route.fulfill({ status: 503, body: "{}" }));
-  await page.goto("/");
+  await page.goto("/#demo");
   await page.getByRole("button", { name: "Ejecutar demo con fixtures" }).click();
   await expect(page.getByRole("alert")).toContainText("HTTP 503");
   await expect(page.getByRole("button", { name: "Ejecutar demo con fixtures" })).toBeEnabled();
