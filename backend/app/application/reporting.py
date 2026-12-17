@@ -62,6 +62,10 @@ def render_report(report: dict) -> str:
                 lines.append(f"{label}: No indicado")
             else:
                 source = value.source
+                if source is None:
+                    lines.append(f"{label}: {value.value}; aportado manualmente, sin evidencia documental")
+                    continue
+                lines.append(f"  Procedencia: {value.origin}")
                 lines.append(f"{label}: {value.value}; {source.document_id}, pág. {source.page}; cita: {source.quote}")
                 if source.location:
                     lines.append(f"  Ubicación: caracteres {source.location.char_start}:{source.location.char_end}; cajas PDF {source.location.bounding_boxes}")

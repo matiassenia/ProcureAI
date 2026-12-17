@@ -1,108 +1,80 @@
-import { useState } from "react";
-import { ArrowRight, CheckCircle2, FileText, Layers3, ShieldCheck } from "lucide-react";
+import { useEffect, useState } from "react";
+import { LayoutDashboard, ClipboardList, FileUp, GitCompareArrows, History, FileText, Layers3, Menu } from "lucide-react";
 import { Button } from "./components/ui/button";
-import type { Snapshot } from "./types";
-import { Evidence } from "./components/Evidence";
+import Demo from "./components/Demo";
 import { DocumentAnalysis } from "./components/DocumentAnalysis";
+import { ReviewWorkspace } from "./components/ReviewWorkspace";
+import { api, type Page } from "./lib/api";
 
-const labels = { eligible: "Cumple", clarification_required: "Requiere aclaración", ineligible: "No cumple" };
-
-// Formato de cadenas decimales: la UI no convierte ni recalcula dinero con Number.
-function money(value: string | null) {
-  if (value === null) return "No comparable";
-  const [whole, cents = "00"] = value.split(".");
-  return `USD ${whole.replace(/\B(?=(\d{3})+(?!\d))/g, ".")},${cents.padEnd(2, "0")}`;
-}
+type Requisition = { id: string; title: string; description: string; status: string; created_at: string; technical_requirement: { minimum_power: string; unit: string; rating: string }; comparison_currency: string };
+type Run = { id: string; status: string; review_state: string; created_at: string; provider: string };
+const navigation = [ ["dashboard", "Dashboard", LayoutDashboard], ["requisitions", "Requisiciones", ClipboardList], ["documents", "Documentos", FileUp], ["evaluations", "Evaluaciones", GitCompareArrows], ["history", "Historial de decisiones", History], ["reports", "Reportes y consultas", FileText], ["demo", "Demo fixtures", Layers3] ] as const;
+export const stateLabels: Record<string, string> = { pending_review: "Pendiente de revisión", clarification_required: "Requiere aclaración", reviewed: "Revisado", recommendation_approved: "Recomendación aprobada", recommendation_rejected: "Recomendación rechazada", queued: "En cola", running: "Procesando", failed: "Error de procesamiento", pending_human_review: "Procesado", open: "Abierta" };
 
 export default function App() {
-  const [data, setData] = useState<Snapshot | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [route, setRoute] = useState(location.hash.slice(1) || "dashboard");
+  const [menu, setMenu] = useState(false);
+  const [metrics, setMetrics] = useState<Record<string, number> | null>(null);
+  const [requisitions, setRequisitions] = useState<Page<Requisition> | null>(null);
+  const [runs, setRuns] = useState<Page<Run> | null>(null);
+  const [offset, setOffset] = useState(0);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("");
+  const [selected, setSelected] = useState("");
   const [error, setError] = useState("");
-
-  async function runDemo() {
-    setBusy(true); setError("");
-    try {
-      const response = await fetch("/api/v1/demo/evaluations", {
-        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "fixtures" }),
-      });
-      if (!response.ok) throw new Error(`No se pudo ejecutar la evaluación (HTTP ${response.status}). Comprueba la API y las migraciones.`);
-      setData(await response.json() as Snapshot);
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Error de conexión con el servidor.");
-    } finally { setBusy(false); }
+  const [loading, setLoading] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const [saving, setSaving] = useState(false);
+  useEffect(() => { const onHash = () => { setRoute(location.hash.slice(1) || "dashboard"); setOffset(0); setMenu(false); }; window.addEventListener("hashchange", onHash); return () => window.removeEventListener("hashchange", onHash); }, []);
+  const reviewId = route.startsWith("review/") ? route.split("/")[1] : null;
+  useEffect(() => {
+    let active = true;
+    setLoading(true); setError("");
+    Promise.all([
+      api<Record<string, number>>("/dashboard"),
+      api<Page<Requisition>>(`/requisitions?limit=20&offset=${route === "requisitions" ? offset : 0}&q=${encodeURIComponent(query)}`),
+      api<Page<Run>>(`/analyses?limit=20&offset=${route === "requisitions" ? 0 : offset}${filter ? `&review_state=${filter}` : ""}`),
+    ]).then(([m, r, a]) => { if (active) { setMetrics(m); setRequisitions(r); setRuns(a); } }).catch(e => { if (active) setError(e.message); }).finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [route, offset, query, filter, refresh]);
+  const openReview = (id: string) => { location.hash = `review/${id}`; };
+  async function createRequisition(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault(); setSaving(true); setError("");
+    const form = event.currentTarget;
+    const values = Object.fromEntries(new FormData(form));
+    try { const created = await api<Requisition>("/requisitions", values); setSelected(created.id); form.reset(); setRefresh(n => n + 1); }
+    catch (e) { setError((e as Error).message); } finally { setSaving(false); }
   }
-
+  const title = navigation.find(item => item[0] === route)?.[1] ?? "Revisión de evaluación";
+  const list = <section className="panel space-y-4" aria-label="Listado de evaluaciones">
+    <div className="flex flex-wrap items-center justify-between gap-3"><h2 className="text-lg font-semibold">Evaluaciones persistidas</h2><label>Estado de revisión<select value={filter} onChange={e => { setFilter(e.target.value); setOffset(0); }}><option value="">Todos</option>{Object.entries(stateLabels).slice(0, 5).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label></div>
+    {!runs?.items.length ? <p className="empty">No hay evaluaciones para este filtro. Cargue documentos para comenzar.</p> : <div className="overflow-x-auto"><table><thead><tr><th>Evaluación / fecha</th><th>Extracción</th><th>Procesamiento</th><th>Revisión</th><th>Detalle</th></tr></thead><tbody>{runs.items.map(run => <tr key={run.id}><td><span className="block font-mono text-xs">{run.id}</span>{new Date(run.created_at).toLocaleString("es")}</td><td>{run.provider === "simulated" ? "Simulado · Sin IA" : "OpenAI"}</td><td>{stateLabels[run.status]}</td><td><span className={`badge ${run.review_state === "recommendation_approved" ? "success" : ""}`}>{stateLabels[run.review_state]}</span></td><td><Button variant="outline" onClick={() => openReview(run.id)}>Abrir evaluación</Button></td></tr>)}</tbody></table></div>}
+    <Pagination offset={offset} total={runs?.total ?? 0} onChange={setOffset} />
+  </section>;
   return <div className="min-h-screen bg-slate-50 text-slate-900">
-    <header className="border-b bg-white">
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-5">
-        <a href="/" className="flex items-center gap-3 text-xl font-semibold tracking-tight"><span className="rounded-xl bg-teal-800 p-2 text-white"><Layers3 aria-hidden size={23} /></span>ProcureAI</a>
-        <span className="rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-900">Entorno local · Revisión humana</span>
-      </div>
-    </header>
-    <main className="mx-auto max-w-6xl space-y-7 px-6 py-10">
-      <section className="flex flex-wrap items-end justify-between gap-5">
-        <div><p className="mb-2 text-xs font-semibold uppercase tracking-widest text-teal-800">Procura / Evaluación técnica</p>
-          <h1 className="text-3xl font-semibold tracking-tight">Cada oferta, con evidencia.</h1>
-          <p className="mt-3 max-w-2xl text-slate-600">Compara propuestas con reglas explícitas, datos trazables y revisión humana.</p></div>
-        <div className="space-y-2"><p className="text-xs text-slate-500">Demostración · Fixtures · Sin IA</p><Button onClick={runDemo} disabled={busy}><ArrowRight aria-hidden size={17} />{busy ? "Evaluando…" : "Ejecutar demo con fixtures"}</Button></div>
-      </section>
-
-      <DocumentAnalysis />
-
-      <section className="grid gap-4 md:grid-cols-3" aria-label="Contexto de evaluación">
-        {[
-          ["Requisito técnico", "≥ 1.200 kW COP", "Sin equivalencias implícitas con kVA o PRP"],
-          ["Cambio ficticio", "1 EUR = 1,10 USD", "Normalización determinística con Decimal"],
-          ["Control de decisión", "Revisión humana", "La recomendación no adjudica ni envía mensajes"],
-        ].map(([title, value, subtitle]) => <div className="rounded-xl border bg-white p-5" key={title}><p className="text-sm text-slate-500">{title}</p><p className="mt-2 text-xl font-semibold">{value}</p><p className="mt-2 text-xs leading-relaxed text-slate-500">{subtitle}</p></div>)}
-      </section>
-
-      {error && <div role="alert" className="rounded-xl border border-red-200 bg-red-50 p-4 text-red-800">{error}</div>}
-
-      {!data ? <section className="rounded-xl border border-dashed bg-white px-6 py-16 text-center">
-        <FileText aria-hidden className="mx-auto mb-4 text-slate-400" size={36} />
-        <h2 className="text-lg font-semibold">Un caso reproducible, cuatro documentos</h2>
-        <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-500">A, B, C y la copia A2. Ejecuta la demo para evaluar los fixtures TXT incluidos, detectar duplicados y consultar las citas. Esta opción usa valores precargados, sin cargar PDF ni usar un LLM; el análisis documental M3 es independiente.</p>
-      </section> : <>
-        <section className="rounded-xl border border-teal-200 bg-teal-50 p-5" aria-label="Resultado">
-          <div className="flex gap-3"><CheckCircle2 aria-hidden className="shrink-0 text-teal-800" /><div>
-            <h2 className="font-semibold">Recomendación para revisión: {data.evaluation.recommended_offer_id ?? "Sin ofertas comparables"}</h2>
-            <p className="mt-1 text-sm text-teal-900">Orden por precio USD y luego plazo: {data.evaluation.ranking.join(" → ") || "Sin ranking"}. Solo ofertas técnicamente elegibles, comparables y no duplicadas.</p>
-          </div></div>
-        </section>
-        <section className="overflow-hidden rounded-xl border bg-white" aria-labelledby="comparison-title">
-          <div className="border-b px-5 py-4"><h2 id="comparison-title" className="font-semibold">Comparación de ofertas</h2><p className="mt-1 text-xs text-slate-500">Importes normalizados; los datos ausentes se muestran explícitamente.</p></div>
-          <div className="overflow-x-auto"><table className="w-full text-left text-sm">
-            <thead className="bg-slate-50 text-xs text-slate-500"><tr>{["Oferta", "Potencia", "Estado técnico", "Precio USD", "Entrega", "Garantía", "Comparación"].map(h => <th key={h} scope="col" className="whitespace-nowrap px-5 py-3 font-medium">{h}</th>)}</tr></thead>
-            <tbody>{data.evaluation.results.map(result => {
-              const offer = data.offers.find(o => o.id === result.offer_id)!;
-              return <tr key={offer.id} className="border-t" data-testid={`offer-${offer.id}`}>
-                <th scope="row" className="px-5 py-5">{offer.id}</th>
-                <td className="whitespace-nowrap px-5 py-5">{offer.power?.value ?? "—"} {offer.unit?.value} {offer.rating?.value}</td>
-                <td className="px-5 py-5"><span className={`inline-block whitespace-nowrap rounded-full px-2 py-1 text-xs ${result.technical_status === "eligible" ? "bg-teal-50 text-teal-900" : "bg-amber-50 text-amber-900"}`}>{labels[result.technical_status]}</span></td>
-                <td className="whitespace-nowrap px-5 py-5 font-medium">{money(result.normalized_price_usd)}</td>
-                <td className="whitespace-nowrap px-5 py-5">{offer.delivery_days ? `${offer.delivery_days.value} días` : "No indicada"}</td>
-                <td className="whitespace-nowrap px-5 py-5">{offer.warranty_months ? `${offer.warranty_months.value} meses` : <span className="text-amber-800">No indicada</span>}</td>
-                <td className="px-5 py-5">{result.duplicate_of ? `Duplicado de ${result.duplicate_of}` : result.comparable ? "Incluida" : "Excluida"}</td>
-              </tr>;
-            })}</tbody>
-          </table></div>
-        </section>
-        <section className="grid gap-4 md:grid-cols-2" aria-label="Hallazgos y fuentes">
-          {data.evaluation.results.map(result => <article key={result.offer_id} className="rounded-xl border bg-white p-5">
-            <h3 className="font-semibold">Oferta {result.offer_id} · Motivos y trazabilidad</h3>
-            <ul className="mt-3 list-disc space-y-1 pl-5 text-sm text-slate-600">{result.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>
-            <Evidence offer={data.offers.find(o => o.id === result.offer_id)!} />
-          </article>)}
-        </section>
-        <section className="rounded-xl border bg-white p-5 text-xs leading-relaxed text-slate-500" aria-label="Registro de ejecución">
-          <p className="break-all">Evaluación persistida: {data.id} · {new Date(data.created_at).toLocaleString("es")}</p>
-          <p>Reglas {data.evaluation.rules_version} · Modo {data.mode} · IA: {data.ai_usage.calls} llamadas, {data.ai_usage.tokens} tokens, USD {data.ai_usage.cost_usd}</p>
-          <p>Fuente del requisito: {data.requirement.source.document_id}, pág. {data.requirement.source.page}: «{data.requirement.source.quote}»</p>
-          {data.exchange_rates.map(rate => <p key={rate.currency}>Fuente del cambio: {rate.source.document_id}, pág. {rate.source.page}: «{rate.source.quote}»</p>)}
-        </section>
-      </>}
-      <footer className="flex items-center gap-2 border-t pt-5 text-xs text-slate-500"><ShieldCheck aria-hidden size={16} />Datos ficticios. Ninguna adjudicación ni comunicación automática.</footer>
-    </main>
+    <a href="#main-content" onClick={event => { event.preventDefault(); document.getElementById("main-content")?.focus(); }} className="sr-only focus:not-sr-only focus:fixed focus:z-50 focus:bg-white focus:p-4">Saltar al contenido</a>
+    <aside className="border-b border-slate-700 bg-slate-950 text-slate-200 lg:fixed lg:inset-y-0 lg:w-64" aria-label="Navegación principal">
+      <div className="flex items-center justify-between p-6"><a href="#dashboard" className="flex items-center gap-3 text-xl font-bold text-white"><Layers3 aria-hidden />ProcureAI</a><Button variant="outline" className="text-slate-900 lg:hidden" aria-expanded={menu} aria-label="Abrir navegación" onClick={() => setMenu(!menu)}><Menu /></Button></div>
+      <nav className={`${menu ? "block" : "hidden"} space-y-2 px-3 pb-5 lg:block`}>{navigation.map(([key, label, Icon]) => <a key={key} href={`#${key}`} aria-current={route === key ? "page" : undefined} className={`flex items-center gap-3 rounded-lg px-4 py-3 text-sm hover:bg-slate-800 focus-visible:ring-2 ${route === key ? "bg-blue-900 text-white" : ""}`}><Icon size={18} aria-hidden />{label}</a>)}</nav>
+      <p className="hidden px-7 py-6 text-xs leading-6 text-slate-400 lg:block">Entorno de desarrollo local<br />Revisión humana persistida<br />Sin autenticación · M5 pendiente</p>
+    </aside>
+    <div className="lg:ml-64"><header className="flex flex-wrap items-center justify-between gap-3 border-b bg-white px-6 py-5"><p className="text-sm text-slate-500">Gestión de compras / {title}</p><span className="badge">Desarrollo · Sin identidad autenticada</span></header>
+      <main id="main-content" className="mx-auto max-w-screen-2xl space-y-6 p-4 sm:p-8" tabIndex={-1}>
+        <div><h1 className="text-2xl font-semibold tracking-tight">{title}</h1><p className="mt-2 text-sm text-slate-500">Decisiones respaldadas por datos, evidencia y versiones.</p></div>
+        {error && <div role="alert" className="error">{error} <Button variant="outline" onClick={() => setRefresh(n => n + 1)}>Reintentar</Button></div>}
+        {loading && <p role="status">Cargando datos persistidos…</p>}
+        {route === "dashboard" && <><section aria-label="Indicadores reales" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[["requisitions", "Requisiciones"], ["documents", "Documentos cargados"], ["pending_review", "Pendientes de revisión"], ["processing", "En procesamiento"], ["approved", "Recomendaciones aprobadas"], ["failed", "Análisis con error"]].map(([key, label]) => <article className="panel" key={key}><p className="text-sm text-slate-500">{label}</p><p className="mt-3 text-3xl font-semibold">{metrics?.[key] ?? "—"}</p></article>)}</section><p className="text-xs text-slate-500">Conteos de la base local. Una aprobación no constituye orden de compra.</p>{list}</>}
+        {route === "requisitions" && <><section className="panel"><h2 className="mb-4 text-lg font-semibold">Nueva requisición</h2><form onSubmit={createRequisition} className="grid gap-4 md:grid-cols-2"><label>Título<input name="title" required minLength={3} maxLength={200} /></label><label>Moneda de comparación<select name="comparison_currency"><option>USD</option></select></label><label className="md:col-span-2">Descripción<textarea name="description" required maxLength={10000} /></label><label>Potencia mínima<input name="minimum_power" required inputMode="decimal" pattern="[0-9]+(\.[0-9]+)?" /></label><label>Unidad<select name="unit"><option>kW</option><option>kVA</option></select></label><label>Régimen<select name="rating"><option>COP</option><option>PRP</option></select></label><Button disabled={saving} type="submit">{saving ? "Guardando…" : "Crear requisición"}</Button></form><p className="mt-3 text-xs text-slate-500">Requisito aportado manualmente. El motor actual compara en USD; no se aplican tasas ficticias a estas requisiciones.</p></section>
+          <section className="panel space-y-4"><label>Buscar requisiciones<input value={query} onChange={e => { setQuery(e.target.value); setOffset(0); }} /></label>{requisitions?.items.length ? requisitions.items.map(r => <details className="rounded-lg border p-4" key={r.id}><summary className="cursor-pointer font-medium">{r.title} · {stateLabels[r.status]}</summary><p className="my-2 whitespace-pre-wrap text-sm">{r.description}</p><p className="break-all text-xs">{r.id} · {new Date(r.created_at).toLocaleString("es")}</p><p className="my-2">≥ {r.technical_requirement.minimum_power} {r.technical_requirement.unit} {r.technical_requirement.rating} · {r.comparison_currency}</p><Button onClick={() => { setSelected(r.id); location.hash = "documents"; }}>Cargar ofertas para esta requisición</Button></details>) : <p className="empty">No hay requisiciones.</p>}<Pagination offset={offset} total={requisitions?.total ?? 0} onChange={setOffset} /></section></>}
+        {route === "documents" && <><section className="panel"><label>Requisición para el análisis<select value={selected} onChange={e => setSelected(e.target.value)}><option value="">Escenario ficticio explícito generator_demo_v1</option>{requisitions?.items.map(r => <option key={r.id} value={r.id}>{r.title}</option>)}</select></label><p className="mt-2 text-xs text-slate-500">Si no aparece su requisición, búsquela en Requisiciones y use «Cargar ofertas».</p></section><DocumentAnalysis key={selected} requisitionId={selected} onReview={openReview} /></>}
+        {["evaluations", "history", "reports"].includes(route) && <><p className="text-sm text-slate-500">Abra una evaluación para consultar su comparación, historial y reportes versionados.</p>{list}</>}
+        {reviewId && <ReviewWorkspace key={reviewId} id={reviewId} />}
+        {route === "demo" && <Demo />}
+      </main>
+    </div>
   </div>;
+}
+
+export function Pagination({ offset, total, onChange }: { offset: number; total: number; onChange: (value: number) => void }) {
+  return <div className="flex flex-wrap items-center gap-3 text-sm"><Button variant="outline" disabled={offset === 0} onClick={() => onChange(Math.max(0, offset - 20))}>Anterior</Button><span>{total ? `${offset + 1}–${Math.min(offset + 20, total)} de ${total}` : "0 resultados"}</span><Button variant="outline" disabled={offset + 20 >= total} onClick={() => onChange(offset + 20)}>Siguiente</Button></div>;
 }

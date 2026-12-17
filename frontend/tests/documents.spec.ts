@@ -2,7 +2,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 
 test("M3: cargar cuatro PDF, ejecutar simulado, revisar reporte y consultas", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#documents");
   await page.getByLabel("Documentos PDF o TXT").setInputFiles(
     ["A", "A2", "B", "C"].map(name => resolve(`../backend/fixtures/pdf/${name}.pdf`)),
   );
@@ -33,7 +33,7 @@ test("M3: cargar cuatro PDF, ejecutar simulado, revisar reporte y consultas", as
 });
 
 test("M3: PDF corrupto preservado y error visible sin recomendación", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/#documents");
   await page.getByLabel("Documentos PDF o TXT").setInputFiles({ name: "corrupt.pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nCORRUPT") });
   await page.getByRole("button", { name: "Cargar documentos", exact: true }).click();
   await expect(page.getByRole("list", { name: "Documentos cargados" }).getByRole("listitem")).toHaveCount(1);

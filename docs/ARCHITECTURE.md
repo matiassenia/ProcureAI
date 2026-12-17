@@ -1,6 +1,6 @@
 # Arquitectura
 
-## Estado: fases 1 y 2 y hito M3
+## Estado: fases 1 y 2, M3 y M4
 
 Monolito modular con API FastAPI, contratos Pydantic, persistencia SQLAlchemy 2 y PostgreSQL.
 Frontend React/TypeScript/Vite, Tailwind y componentes de estilo shadcn/ui versionados localmente.
@@ -91,7 +91,8 @@ envío de comunicaciones ni decisiones del modelo.
 Modos diferenciados: `fixtures` usa el manifiesto manual; `simulated` usa un parser acotado
 de líneas sobre el texto realmente extraído; `openai` usa salidas estructuradas del SDK y
 requiere credencial explícita. No existe fallback. La demostración mantiene requisito y tasa
-ficticios versionados (`generator_demo_v1`); edición de requisitos/tasas queda para M4.
+   ficticios versionados (`generator_demo_v1`). M4 añade requisitos mediante requisiciones;
+   las tasas configurables permanecen pendientes.
 
 ### LangGraph y persistencia
 
@@ -134,3 +135,38 @@ desde fuente. Se compila una imagen local desde el commit oficial fijado en el D
 sin depender de imágenes binarias de terceros. Salud, consola y S3 se comprobaron localmente.
 El backend local y las pruebas sin `S3_TEST_ENDPOINT` no dependen de MinIO. No se declara
 una evaluación de seguridad o actualización continua de la versión histórica fijada.
+
+## Requisiciones y revisión persistida M4
+
+ADR 0005 describe el cambio. `requisitions` guarda UUID, título, descripción, requisito tipado,
+moneda USD, estado abierta y fechas. Los requisitos creados por usuario se marcan como manuales.
+`AnalysisRequest.requisition_id` es opcional para mantener los clientes M3. Cuando está presente,
+se usa ese requisito y no las tasas ficticias. Sin él sigue el escenario explícito M3.
+
+`analyses.revision` es el contador de concurrencia; `review_state` es independiente del estado
+de procesamiento. `analysis_versions` guarda resultados/reportes/borradores históricos, con
+UUID, versión y fecha. La migración copia resultados M3 completos a v1, sin reextracción.
+`reviews` conserva actor de desarrollo, motivo, fecha, UUID, revisión, versión de evaluación,
+estado y cambios con original/previo/corregido. La v1 y los originales no se editan.
+
+La aplicación bloquea la fila de análisis, comprueba `expected_revision` y guarda todo en una
+transacción. Confirmaciones documentales reutilizan el validador de candidatos M3. Datos manuales
+tienen fuente nula y procedencia manual; nunca se muestran como citas. Se invoca `evaluate`
+después de cada corrección/confirmación. El cambio vuelve a pendiente e invalida la decisión
+vigente, sin borrar el historial. Aprobar requiere recomendación y estado previo revisado;
+toda decisión exige motivo. No hay orden de compra ni adaptador de envío.
+
+Los GET de reportes y consultas resuelven última versión o versión histórica solicitada.
+`is_current` y la marca histórica TXT impiden confundir un artefacto antiguo. La UI muestra
+histórico de solo lectura, detecta nuevas revisiones por sondeo y exige recarga ante 409.
+El backend calcula diferencias de precio con Decimal; el frontend solo las presenta.
+
+La UI empresarial conserva el componente shadcn/ui Button existente, usa sidebar responsive,
+rutas hash recuperables, labels, navegación por teclado y enlace de salto. Dashboard obtiene
+conteos SQL, listados usan paginación/filtros y el panel dividido muestra PDF/TXT nativo,
+página de evidencia, valores originales/actuales y formulario de revisión. Historial y reportes
+se consultan por evaluación desde sus entradas de navegación. No se agregan métricas simuladas.
+
+La persistencia es histórica a nivel de aplicación, no auditoría protegida de administradores SQL.
+No hay identidad autenticada, RBAC, edición/cierre de requisiciones, tasas configurables ni OCR.
+La moneda de comparación se limita explícitamente a USD hasta ampliar el contrato del motor.

@@ -16,6 +16,7 @@ export function Evidence({ offer, uploaded = false }: { offer: Offer; uploaded?:
           if (!field) return null;
           const key = ["power", "unit", "rating", "price", "currency", "delivery_days", "warranty_months"][index];
           const source = field.source;
+          if (!source) return <li key={key}>{fieldLabels[key]}: {field.value} · Aportado manualmente, sin evidencia documental</li>;
           return <li key={key}><span className="text-xs text-slate-500">{fieldLabels[key]} · {source.document_id} · pág. {source.page}</span>
             <blockquote>«{source.quote}»</blockquote>
             {source.location && <p className="text-xs text-slate-500">Caracteres {source.location.char_start}–{source.location.char_end}
