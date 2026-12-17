@@ -1,0 +1,5 @@
+Oferta ficticia A
+Potencia: 1200 kW COP
+Precio: USD 185000
+Entrega: 21 días
+Garantía: 12 meses

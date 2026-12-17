@@ -1,0 +1,3 @@
+Escenario ficticio de demostración, no una cotización de mercado.
+Requisito: al menos 1200 kW COP.
+Tipo de cambio ficticio: 1 EUR = 1.10 USD.

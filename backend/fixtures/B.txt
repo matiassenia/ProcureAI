@@ -1,0 +1,4 @@
+Oferta ficticia B
+Potencia: 1500 kVA PRP
+Precio: USD 160000
+Entrega: 14 días

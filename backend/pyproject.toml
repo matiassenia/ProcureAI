@@ -1,0 +1,35 @@
+[build-system]
+requires = ["setuptools>=75"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "procureai"
+version = "0.1.0"
+description = "Evaluación determinística y trazable de ofertas"
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi==0.116.1",
+  "uvicorn==0.35.0",
+  "pydantic==2.11.7",
+  "pydantic-settings==2.10.1",
+  "SQLAlchemy==2.0.41",
+  "alembic==1.16.4",
+  "psycopg[binary]==3.2.13",
+  "PyMuPDF==1.26.7",
+  "boto3==1.42.14",
+  "openai==2.9.0",
+  "langgraph==1.0.5",
+  "python-multipart==0.0.22",
+  "httpx==0.28.1",
+]
+
+[project.optional-dependencies]
+test = ["pytest==8.3.4", "httpx==0.28.1"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["integration: requiere PostgreSQL de pruebas migrado", "storage_integration: MinIO local opcional"]
+addopts = "-ra"

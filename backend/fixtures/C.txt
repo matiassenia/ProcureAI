@@ -1,0 +1,4 @@
+Oferta ficticia C
+Potencia: 1250 kW COP
+Precio: EUR 170000
+Entrega: 35 días
