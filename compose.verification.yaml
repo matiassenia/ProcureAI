@@ -1,0 +1,18 @@
+# E2E aislados: combinar con compose.yaml y un nombre de proyecto NUEVO por ejecución.
+# Reutiliza imágenes locales; volúmenes propios, sin modificar ni limpiar desarrollo.
+# PostgreSQL hereda docker.io/library/postgres:17.5-alpine de compose.yaml.
+services:
+  postgres:
+    ports: !override ["127.0.0.1:5434:5432"]
+  migrate:
+    image: procureai-migrate:latest
+  api:
+    image: procureai-api:latest
+    ports: !override ["127.0.0.1:8001:8000"]
+    environment:
+      CORS_ORIGINS: '["http://127.0.0.1:5174"]'
+  worker:
+    image: procureai-worker:latest
+  frontend:
+    image: procureai-frontend:latest
+    ports: !override ["127.0.0.1:5174:80"]

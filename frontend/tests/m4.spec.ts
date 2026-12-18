@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page } from "./fixtures";
 import { resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -13,6 +13,8 @@ async function createAnalysis(page: Page) {
   expect(created.ok()).toBeTruthy();
   const id = (await created.json()).id;
   expect((await page.request.post(`/api/v1/analyses/${id}/execute`)).ok()).toBeTruthy();
+  await expect.poll(async () => (await (await page.request.get(`/api/v1/analyses/${id}`)).json()).status,
+    { timeout: 30000 }).toBe("pending_human_review");
   return id as string;
 }
 
@@ -80,7 +82,7 @@ test("M4: corrección, originales, reevaluación, historial, reportes histórico
   await page.getByRole("button", { name: "Ver versión 2 · Actual", exact: true }).click();
   const history = page.getByRole("region", { name: "Historial de revisión" });
   await expect(history).toContainText("Precio actualizado manualmente");
-  await expect(history).toContainText("Entorno de desarrollo (sin autenticación)");
+  await expect(history).toContainText("Usuario autenticado");
   // Dos pestañas abiertas sobre la misma revisión: la segunda debe recibir 409.
   const stale = await context.newPage();
   await stale.goto(`/#review/${id}`);

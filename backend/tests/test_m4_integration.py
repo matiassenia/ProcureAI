@@ -90,7 +90,7 @@ def test_corrections_preserve_original_reevaluate_version_reports_and_manual_pro
     assert len(rows) == 1
     assert rows[0]["changes"]["original"] == original["result"]["offers"][0]["price"]
     assert rows[0]["changes"]["corrected"]["origin"] == "manual"
-    assert rows[0]["actor"] == "development_environment" and rows[0]["id"]
+    assert rows[0]["actor"] == "authenticated_user" and rows[0]["user_id"] and rows[0]["id"]
     assert http.get(f"{base}/comparison").json()["differences"]["A"] == "13000.00"
     assert len(session.scalars(select(AnalysisVersionRecord).where(AnalysisVersionRecord.analysis_id == identifier)).all()) == 2
 
@@ -193,7 +193,5 @@ def test_two_real_transactions_cannot_overwrite_same_revision(workspace):
             assert session.get(AnalysisRecord, identifier).revision == 1
             assert session.scalar(select(func.count()).select_from(ReviewRecord).where(ReviewRecord.analysis_id == identifier)) == 1
     finally:
-        with engine.begin() as connection:
-            connection.execute(delete(ReviewRecord).where(ReviewRecord.analysis_id == identifier))
-            connection.execute(delete(AnalysisRecord).where(AnalysisRecord.id == identifier))
+        # M5 conserva también este historial en la base aislada _test; no deshabilitar triggers.
         engine.dispose()

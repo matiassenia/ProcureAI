@@ -1,5 +1,5 @@
 import { resolve } from "node:path";
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("M3: cargar cuatro PDF, ejecutar simulado, revisar reporte y consultas", async ({ page }) => {
   await page.goto("/#documents");
@@ -9,7 +9,7 @@ test("M3: cargar cuatro PDF, ejecutar simulado, revisar reporte y consultas", as
   await page.getByRole("button", { name: "Cargar documentos", exact: true }).click();
   await expect(page.getByRole("list", { name: "Documentos cargados" }).getByRole("listitem")).toHaveCount(4);
   await page.getByRole("button", { name: "Analizar documentos cargados" }).click();
-  await expect(page.getByRole("heading", { name: "Resultado documental: A", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Resultado documental: A", exact: true })).toBeVisible({ timeout: 30000 });
   await expect(page.getByTestId("document-offer-C")).toContainText("187000.00");
   await expect(page.getByTestId("document-offer-B")).toContainText("Requiere aclaración");
   await expect(page.getByTestId("document-offer-C")).toContainText("No indicada");

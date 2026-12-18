@@ -1,11 +1,13 @@
-# Verificación real — 17 de diciembre de 2026
+# Verificación real — 17–18 de diciembre de 2026
 
-**Estado actual M4:** 105 pruebas backend aprobadas con PostgreSQL y MinIO reales; siete
-E2E aprobados; migraciones reversibles con datos anteriores conservados. OpenAI y Langfuse
-se verificaron con transportes controlados, sin llamadas a servicios externos reales.
+**Estado actual M6:** **167 pruebas backend aprobadas, 0 fallidas, 0 omitidas** en Docker Linux
+con PostgreSQL, Tesseract y MinIO reales. **11 E2E aprobadas, 0 fallidas, 0 omitidas** en un
+proyecto Compose aislado. Migraciones 0005 reversibles; backup/restauración completa verificada
+también por CLI: 14 tablas y 17 originales, sin modificar desarrollo. OpenAI/Langfuse mediante
+transportes controlados; no se utilizaron credenciales ni servicios IA reales.
 
 Las secciones iniciales conservan la evidencia histórica de M1/M2. La sección
-**Verificación M3** conserva su evidencia; **Verificación M4** al final detalla el estado actual.
+**Verificación M3/M4/M5** conserva evidencia histórica; **Verificación M6** al final detalla el estado actual.
 
 ## Entorno inspeccionado
 
@@ -306,3 +308,309 @@ ficticios en la demo local y conservan esos análisis para poder inspeccionarlos
   recuperación durable de caídas, envío, despliegue externo, OpenAI real ni Langfuse real.
 - CI está configurado para ejecutar las suites ampliadas por descubrimiento; no se ejecutó
   en GitHub. No hubo commit, push, credenciales reales ni comunicaciones externas.
+
+## Verificación M5
+
+### Regresión inicial, antes de modificar implementación
+
+- Revisados AGENTS.md, ADR 0001–0005, README, arquitectura, roadmap, evidencia histórica,
+  backend/frontend, migraciones, pruebas, Compose y CI. Árbol Git inicialmente limpio.
+- `.venv/Scripts/python.exe -m pytest` sin variables: **81 passed, 24 skipped**, dos
+  advertencias. Las omisiones fueron PostgreSQL/MinIO opcionales, no éxitos simulados.
+- Suite completa con `TEST_DATABASE_URL=.../procureai_test` y
+  `S3_TEST_ENDPOINT=http://127.0.0.1:9000`: **105 passed**, dos advertencias.
+- `npm ci`: instalación correcta y cero vulnerabilidades reportadas. `npm run build`
+  correcto. Playwright inicial sobre servicios Compose reales: **7 passed (10.7s)**.
+
+### Resultados finales ejecutados
+
+| Comprobación | Resultado real M5 |
+|---|---|
+| Backend completo | **133 passed**, ninguna omitida; 33.33 s, sin advertencias en esa ejecución |
+| Seguridad M5 | 26 pruebas nuevas; sesiones, fuerza bruta, cuatro roles, CSRF, auditoría y flujo multirrol |
+| Observabilidad M5 | 2 pruebas nuevas; exportación OTLP HTTP/protobuf real a loopback y sanitización |
+| PostgreSQL | `procureai_test`, revisión 0004; Alembic check sin cambios pendientes |
+| MinIO | Salud HTTP 200; pruebas S3 y workflow real aprobados |
+| Migraciones desechables | 0001→0004→0001→0004, 0002→0004→0002→0004, 0003→0004 aprobadas |
+| Conservación M4 | Revisión previa conserva `development_environment` y `user_id=NULL` |
+| Integridad SQL | UPDATE/DELETE/TRUNCATE rechazados en auditoría, reviews, versiones y evaluaciones |
+| Frontend | `npm ci`, build TypeScript/Vite local y build Docker correctos |
+| Playwright final | **8 passed (17.8s)**, un worker, sin reintentos; login real en flujos M3/M4 |
+| Compose | `config --quiet` y `up -d --build --wait api frontend` correctos, migrador salida 0 |
+| Salud HTTP | API live/ready 200, readiness 0004; frontend 200; fixture directo sin login 401 |
+| Dependencias Python | `pip check` correcto; `pip-audit` final sin vulnerabilidades conocidas |
+| Dependencias frontend | `npm audit --audit-level=high`: cero vulnerabilidades reportadas |
+| Secretos | Gitleaks v8.24.3: tres commits y árbol de trabajo, sin hallazgos; salida redactada |
+| Diferencias Git | `git diff --check` correcto |
+
+Tras incorporar la consulta administrativa de configuración efectiva sin secretos
+(`GET /admin/config`), se repitió la suite específica: **26 passed (8.78s)**, incluyendo
+denegación a los otros tres roles. API/migrador reconstruidos y servicios saludables nuevamente.
+
+Suite completa, desde `backend` y entorno virtual:
+
+```powershell
+$env:TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_test?connect_timeout=5'
+$env:S3_TEST_ENDPOINT='http://127.0.0.1:9000'
+python -m pytest
+```
+
+La base de migraciones es exclusivamente `procureai_m3_migration_test`; no se revierten bases
+de demo ni de usuarios. Las pruebas habituales revierten transacciones. La prueba de concurrencia
+con dos conexiones conserva ahora su registro en `_test`: M5 no deshabilita triggers para borrar
+historial. Los E2E conservan documentos/análisis ficticios y desactivan/revocan su cuenta
+aleatoria al terminar. No imprimen contraseñas ni guardan trazas de navegador con secretos.
+
+### Cobertura comprobada
+
+- Contraseña persistida como Argon2id, cookie HttpOnly/SameSite Strict, login, recuperación
+  de identidad/CSRF tras recarga, logout y rechazo del token anterior.
+- Contraseña errónea e inexistente con respuesta idéntica; sesiones expiradas, revocadas y
+  usuario desactivado rechazados. Contadores persistidos: umbral por cuenta, bloqueo incluso
+  con contraseña correcta durante ventana y rate limit autenticado con Retry-After.
+- Todos los endpoints registrados de negocio reciben 401 sin autenticación, incluidos
+  originales, evaluaciones, reportes, historial, upload y revisión directa.
+- ADMIN administra/revoca; PROCUREMENT ingesta y ejecuta pero no decide; REVIEWER revisa y
+  aprueba pero no ingesta; AUDITOR lee reportes/evidencias/historial pero no modifica.
+  Flujo real multirrol con cuatro PDF y ranking A→C, revisiones atribuidas al REVIEWER.
+- CSRF ausente rechazado; Origin ajeno en login rechazado. Configuración productiva insegura
+  y wildcard CORS rechazados. UUID de correlación inválido reemplazado y security headers presentes.
+- Nuevas decisiones con UUID de usuario del servidor, correlación y eventos de auditoría.
+  Historial comercial y versiones permanecen después de intentos de mutación SQL.
+- Contraseñas, identificadores de sesión, query y cuerpos no aparecen en logs capturados;
+  validación HTTP no refleja inputs secretos. Formatter no exporta mensajes crudos de bibliotecas.
+- OTLP opt-in envía `/v1/traces` y `/v1/metrics` a receptor HTTP loopback; protobuf decodificado
+  contiene plantilla de ruta/métricas y excluye parámetro confidencial, query y Authorization.
+- Presupuesto IA cero rechaza antes del proveedor, sin intentos ni consumo remoto. Regresión
+  de esquema/evidencia, tokens/costo estimado/reintentos y Langfuse con transporte controlado.
+- Regresión completa de reglas Decimal, PDF/TXT, S3, versiones, correcciones y decisiones,
+  concurrencia SQL, navegación responsive, descargas y ausencia de adjudicación/envío automático.
+
+### Hallazgos e incidencias resueltos
+
+1. El primer análisis Python detectó **49 entradas de vulnerabilidad en nueve paquetes**,
+   incluyendo duplicados de avisos, dependencias heredadas y versión inicial OTel.
+   Se actualizaron FastAPI 0.168.3, Starlette 1.10.0, LangGraph 1.3.4, multipart 0.0.36,
+   OTel SDK/exportador 1.46.2 y pytest 9.0.3; el entorno usa pip 26.3.1.
+2. Quedaban cuatro avisos de `orjson` 3.13.0 sin corrección publicada. `pip show` confirmó
+   `Required-by` vacío: era residuo de LangGraph anterior y no dependencia de la versión nueva.
+   Se desinstaló el paquete huérfano del entorno local. Auditoría posterior sin hallazgos;
+   la imagen Docker nueva tampoco lo instala. No se añadieron excepciones al escáner.
+3. La actualización de Starlette usa `httpx2` en TestClient: la prueba de logs detectó query
+   confidencial en ese logger. Se incluyeron `httpx2/httpcore2` en supresión de logging verboso;
+   regresión posterior aprobada. Se desactivan proxy headers en Uvicorn para no confiar en IP
+   reenviada por el cliente, y se restringe Resource OTel a metadatos explícitos del servicio.
+4. La comprobación nueva de historia M4 inicialmente referenciaba un análisis eliminado por
+   la reversión desechable a 0001. Se recreó su padre en 0003 antes de sembrar la revisión;
+   ciclo posterior completo aprobado, sin cambios en datos de demo.
+5. Gitleaks analiza historial y árbol con exclusiones limitadas a dependencias instaladas,
+   metadatos Git y artefactos generados. No se excluyen fuentes, fixtures ni documentación.
+
+### Limitaciones y riesgos pendientes
+
+- **No se declara listo para producción.** Compose usa HTTP loopback y propietario SQL de
+  desarrollo. Configuración productiva rechaza cookies/orígenes inseguros, pero TLS, separación
+  runtime/migrador (`infra/runtime-role.sql`), permisos operativos y despliegue endurecido deben
+  verificarse en el entorno destino. El script de rol está documentado; no se aplicó al servicio local.
+- El propietario/superusuario SQL puede retirar triggers. No hay WORM, firma externa ni
+  garantía de auditoría ante caída/indisponibilidad SQL. La auditoría HTTP es posterior al
+  commit comercial; cambios ORM tienen además evento en la misma transacción.
+- Una sola organización con lectura compartida de evidencias entre roles; sin aislamiento
+  multi-tenant/por propietario. ADMIN tiene facultades de operación comercial documentadas.
+- Límites por ventana fija, sin protección distribuida de borde. Nginx comparte IP upstream;
+  el control por IP puede bloquear varios operadores de la demo. La cuenta mantiene contador
+  independiente. No se ensayó resistencia a DDoS ni ataques de tiempo con mediciones estadísticas.
+- Sin MFA/SSO, recuperación por correo, UI administrativa o política de inactividad deslizante.
+  Gestión por API y bootstrap interactivo implementados; bootstrap manual con TTY no se ejercitó
+  como E2E de terminal. No se revoca una ejecución ya en curso al revocar la sesión.
+- PDF sin sandbox/timeout duro de CPU/memoria ni antimalware. Límites de bytes, páginas,
+  caracteres/objetos y ausencia de herramientas no garantizan resistencia a todo archivo hostil
+  o toda prompt injection. No hay validación adversarial contra un modelo remoto real.
+- Presupuestos IA por ejecución, sin cuota monetaria global/diaria ni conciliación de factura.
+  Costo desconocido si faltan tokens o tarifas. No se usaron claves OpenAI ni Langfuse reales.
+- OTLP comprobado localmente; sin plataforma de observabilidad productiva, alertas o SLO.
+  Langfuse real permanece sin verificar; integración opcional probada con HTTP controlado.
+- Retención/limpieza de sesiones y contadores pendientes. Auditoría crece con solicitudes y
+  progreso del workflow; requiere política de capacidad y retención protegida. Workflow sigue síncrono.
+- Auditorías de dependencias son una instantánea de la base de avisos, no un pentest ni análisis
+  de imágenes/SBOM completo. Transitividades no están congeladas con hashes en un lock Python.
+- CI actualizado, pero no ejecutado remotamente en GitHub. Sin commits, push, despliegues externos,
+   credenciales reales ni comunicaciones automáticas. M6 y los límites anteriores siguen abiertos.
+
+## Verificación M6
+
+Ejecuciones locales del 17 de diciembre, con registros UTC del 18 de diciembre de 2026.
+
+### Regresión previa a cambios
+
+- Revisados AGENTS.md real del repositorio, README, arquitectura, roadmap, VERIFICATION,
+  ADR 0001–0007, backend/frontend, migraciones, pruebas, Compose y CI.
+- `git status --short` mostró cambios M5 ya existentes, incluidos archivos sin seguimiento.
+  Se conservaron; no hubo commit, push ni reescritura del trabajo anterior.
+- Primera suite con `TEST_DATABASE_URL` y `S3_TEST_ENDPOINT`: **131 aprobadas, 2 fallidas,
+  0 omitidas**. Ambos fallos eran conexión rechazada a MinIO detenido. Se inició exclusivamente
+  el servicio del proyecto con `docker compose --profile storage up -d --wait minio`.
+- Regresión antes de modificar implementación: **133 aprobadas, 0 fallidas, 0 omitidas**
+  (31,62 s). Build frontend correcto. E2E: **8 aprobadas, 0 fallidas, 0 omitidas** (21,4 s).
+- La primera invocación E2E sin provisionamiento explícito se detuvo en global setup;
+  no ejecutó casos. Se repitió con `E2E_PROVISION_LOCAL=true`, como exige M5.
+
+### Resultados finales
+
+| Comprobación | Resultado ejecutado |
+|---|---|
+| Backend completo Docker Linux | **167 aprobadas, 0 fallidas, 0 omitidas**, 120,07 s |
+| Pruebas M6 añadidas | **34**: jobs 9, OCR 11, operaciones 6, reportes 8 |
+| Tesseract real | PDF escaneado y mixto; texto, confianza, geometría y procedencia verificados |
+| Límites | Bytes/páginas/texto/objetos PDF, píxeles OCR, errores/timeout local y parser interrumpido/recolectado |
+| Worker real | Proceso terminado forzosamente durante segunda llamada; primer candidato/páginas recuperados |
+| Consumo tras interrupción | Tres registros: éxito A, intención C incierta, éxito C recuperado; ningún cero inventado |
+| Publicación | Una sola v1; recuperación, claim exclusivo, token antiguo/cancelado bloqueado y máximo de intentos |
+| Reportes | PDF abierto con PyMuPDF; Excel abierto con openpyxl, seis hojas y celdas numéricas |
+| Fórmulas Excel | Seis prefijos no confiables probados; todas las celdas textuales string, ninguna fórmula |
+| RBAC/versionado | Descargas sin sesión rechazadas, histórico marcado, reintento/operación denegados a AUDITOR |
+| Regresión A/B/C/A2 | A→C, C USD 187000, B requiere aclaración, A2 duplicada; reglas y revisiones previas conservadas |
+| Restore automatizado | Base nueva UUID `_restore_test`, todas las tablas idénticas antes de reubicación y hashes documentales correctos |
+| Restore CLI adicional | **14 tablas, 17 originales, 5 decisiones y 7 versiones**; backup/verify/restore `verified` |
+| Salud del clon restaurado | HTTP 200; readiness `0005` en proceso API aislado, sin worker del clon |
+| Migraciones | Ciclos 0001/0002/0003/0004→0005 aprobados en `_migration_test`; `alembic check` sin operaciones |
+| Compose | Base y override de verificación válidos; API/worker/frontend construidos, migrador salida 0 |
+| HTTP desarrollo | Liveness/readiness/frontend/MinIO HTTP 200; readiness `0005` |
+| Frontend | `npm ci`, TypeScript/Vite local y Docker correctos |
+| E2E final aislado | **11 aprobadas, 0 fallidas, 0 omitidas**, salida Playwright `1.3m`; un worker, sin reintentos |
+| Dependencias | `pip check` correcto; `pip-audit`: sin vulnerabilidades conocidas; paquete local no disponible en PyPI informado como tal |
+| Frontend dependencias | `npm audit --audit-level=high`: cero vulnerabilidades |
+| Secretos | Gitleaks v8.24.3 en árbol e historial (3 commits): sin hallazgos, salida redactada |
+| Diferencias Git | `git diff --check` correcto; sin commit/push |
+
+La suite completa reproducible utiliza Python 3.13.18/Tesseract 5.5.0/clientes PG 17 en Linux,
+PostgreSQL 17.5 y MinIO local. En Windows se comprobaron también regresión y pruebas nuevas;
+las dos pruebas OCR real y restore con pg_dump se omiten allí si faltan los ejecutables. Esas
+omisiones **no** corresponden a la ejecución final Linux: allí se ejecutaron las 167 sin omisiones.
+
+### Comandos principales ejecutados
+
+Desde `backend`, con `.venv/Scripts/python.exe` (ruta `../.venv/Scripts/python.exe`):
+
+```powershell
+$env:TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_test?connect_timeout=5'
+$env:S3_TEST_ENDPOINT='http://127.0.0.1:9000'
+python -m pytest
+$env:DATABASE_URL=$env:TEST_DATABASE_URL
+python -m alembic upgrade head
+```
+
+Desde la raíz, usando el entorno virtual:
+
+```powershell
+python -m pip install -e './backend[test]'
+python backend/scripts/generate_scanned_fixtures.py
+docker compose config --quiet
+docker compose --profile storage up -d --wait minio
+docker compose up -d --build --wait api worker frontend
+docker build --target verification -t procureai-verification backend
+docker run --rm --network container:procureai-minio-1 -e 'TEST_DATABASE_URL=postgresql+psycopg://procureai:local-demo-password@postgres:5432/procureai_test?connect_timeout=5' -e 'S3_TEST_ENDPOINT=http://127.0.0.1:9000' procureai-verification python -m pytest
+$env:MIGRATION_TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_m3_migration_test?connect_timeout=5'
+python backend/scripts/verify_migrations.py
+docker compose exec -T api alembic check
+python -m pip check
+python -m pip_audit
+git diff --check
+docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:v8.24.3 detect --source=/repo --redact --no-banner
+docker run --rm -v "${PWD}:/repo" zricethezav/gitleaks:v8.24.3 detect --no-git --source=/repo --redact --no-banner --config=/repo/.gitleaks.toml
+```
+
+Desde `frontend`: `npm ci`, `npm run build`, `npm audit --audit-level=high`.
+Se usó Chromium existente de Playwright. E2E final, con base y volúmenes propios:
+
+```powershell
+# Desde raíz. El nombre del proyecto debe ser nuevo para cada corrida aislada.
+docker compose -p procureai-m6-e2e-20261218 -f compose.yaml -f compose.verification.yaml config --quiet
+docker compose -p procureai-m6-e2e-20261218 -f compose.yaml -f compose.verification.yaml up -d --no-build --wait postgres api worker frontend
+# Desde frontend:
+$env:E2E_PROVISION_LOCAL='true'
+$env:E2E_BASE_URL='http://127.0.0.1:5174'
+$env:COMPOSE_PROJECT_NAME='procureai-m6-e2e-20261218'
+$env:COMPOSE_FILE='C:\dev\boludesesPiolasCat\procureai\compose.yaml;C:\dev\boludesesPiolasCat\procureai\compose.verification.yaml'
+npm run test:e2e
+```
+
+`COMPOSE_FILE` usa separador `;` en Windows y `:` en Linux. Las rutas absolutas se adaptan al
+checkout. Puertos de prueba: PostgreSQL 5434, API 8001 y frontend 5174, todos loopback. Se
+reutilizan imágenes locales; no se desactivan autenticación, CSRF, rate limit, OCR ni worker.
+La cuenta aleatoria se desactiva/revoca al terminar; se conservan datos para inspección.
+
+La corrida inicial aislada (`procureai-m6-e2e-20261218`) pasó 11 casos en 49,8 s. Tras el
+ajuste final de heartbeat se repitió sobre `procureai-m6-final-20261218`: 9 aprobadas/2 fallidas
+por el límite acumulado de solicitudes de la cuenta compartida. Se aislaron identidades por
+caso (sin relajar cuotas) y se repitió en **`procureai-m6-verified-20261218`**, cambiando únicamente
+`-p` y `COMPOSE_PROJECT_NAME` en los comandos anteriores: **11 aprobadas**, salida `1.3m`.
+La cuenta global queda para el escenario de login; cada escenario autenticado provisiona su
+propia cuenta aleatoria y la desactiva/revoca en `finally`, conservando identidad e historial.
+
+CLI adicional sobre el proyecto E2E, no desarrollo:
+
+```powershell
+docker compose -p procureai-m6-e2e-20261218 -f compose.yaml -f compose.verification.yaml exec -T api python -m app.backup backup /tmp/procureai-m6-backup-20261218
+docker compose -p procureai-m6-e2e-20261218 -f compose.yaml -f compose.verification.yaml exec -T api python -m app.backup verify /tmp/procureai-m6-backup-20261218
+docker compose -p procureai-m6-e2e-20261218 -f compose.yaml -f compose.verification.yaml exec -T -e 'RESTORE_DATABASE_URL=postgresql+psycopg://procureai:local-demo-password@postgres:5432/procureai_m6_cli_20261218_restore_test?connect_timeout=5' api python -m app.backup restore /tmp/procureai-m6-backup-20261218 --storage /tmp/procureai-m6-restored-20261218
+```
+
+Las tres operaciones devolvieron `verified` y `documents=17`. Se arrancó un proceso Uvicorn
+adicional con `DATABASE_URL` del clon y `LOCAL_STORAGE_PATH` restaurado, solo en 127.0.0.1:8010
+dentro del contenedor de pruebas; `/health/ready` respondió 200/0005. Consultas SQL confirmaron
+14 tablas/17 originales/5 decisiones/7 versiones. Los datos de desarrollo no se restauraron,
+eliminaron ni revirtieron. El proyecto E2E se detiene conservando sus volúmenes y archivos.
+
+### Incidencias detectadas y corregidas
+
+1. Recarga ORM de fencing descartaba un checkpoint aún sucio antes del commit. Las pruebas
+   nuevas dieron **23 aprobadas, 3 fallidas, 3 omitidas** en Windows. El guard ahora lee columnas
+   SQL bajo lock, sin refrescar ni sobrescribir cambios pendientes. La prueba de proceso terminado
+   forzosamente comprueba reutilización real, no solo existencia de una columna de checkpoint.
+2. Primera imagen `verification` no podía copiar tests porque `.dockerignore` los excluía.
+   Se corrigió y se dio storage/cache de pruebas escribible al usuario no root. La primera corrida
+   Linux encontró **14 aprobadas, 7 fallidas y 8 errores de fixture**: storage no escribible y
+   PDF escaneado de prueba sin comprimir superando correctamente 5 MiB. Se corrigieron los
+   fixtures/configuración; la suite completa posterior aprobó sin omisiones.
+3. OpenXML normaliza CR a LF. Se ajustó la aserción de conservación de texto a esa normalización;
+   se sigue exigiendo tipo string y ausencia de fórmulas para todos los prefijos probados.
+4. El verificador histórico de migraciones no era reentrante: un análisis sembrado en una
+   ejecución anterior conservaba `result=NULL`. La siembra ahora actualiza explícitamente esa
+   fila solo después de bajar a 0002 en la base desechable. Todos los ciclos posteriores pasaron.
+5. Los E2E iniciales M6 dieron **9 aprobadas/2 fallidas**: fixture mixto repetía campos y usaba
+   `Precio: 185000 USD`, fuera del contrato simulado. Se añadió portada nativa sin campos y
+   formato explícito `Precio: USD 185000`, sin ampliar el parser ni inventar datos ausentes.
+6. Dos sondeos simultáneos elevaban solicitudes y producían HTTP 429 en corridas prolongadas.
+   Se unificó el sondeo, se detiene en terminales y logout sigue disponible bajo el límite,
+   conservando autenticación/CSRF; prueba específica añadida. Una corrida posterior tuvo
+   **10 aprobadas/1 fallida** antes de corregir el formato del fixture mixto.
+7. Repetir suites sobre demo agotó el contador persistente de logins por IP/15 min (también
+   cuenta éxitos): **8 aprobadas/3 fallidas**. Se incorporó override Compose con proyecto/base/
+   volúmenes propios para pruebas repetibles. No se borraron contadores ni se relajó el límite.
+   La corrida final aislada dio **11 aprobadas, sin fallos ni omisiones**.
+8. Revisión final: un heartbeat retrasado podía renovar un lease ya expirado si nadie lo había
+   reclamado todavía. Se añadió condición de vigencia al UPDATE, se aborta renovación sin filas
+   y una prueba impide resucitar leases expirados. Suite completa final: **167 aprobadas**.
+9. El proyecto aislado anterior evitaba el límite IP, pero una cuenta compartida podía superar
+   300 solicitudes/min al ejecutar todos los flujos en una misma ventana. Se provisionan cuentas
+   por caso en el modo E2E local, en lugar de aumentar cuotas o borrar contadores. La suite final
+   verificó 11 escenarios con límites de seguridad activos y sin reintentos.
+
+### Garantías verificadas y trabajo futuro
+
+- Implementación y pruebas de este hito: OCR local, recuperación durable, fencing, publicación
+  única, reportes versionados, restauración aislada e interfaz operativa. ADR 0008/0009 delimitan
+  decisiones y garantías. Checkpoints SQL de páginas/candidatos bajo LangGraph; no se afirma uso
+  del checkpointer `PostgresSaver` ni serialización durable del estado ORM completo.
+- Llamadas externas pueden repetirse entre envío/respuesta y checkpoint. Intenciones inciertas
+  conservan costo/tokens nulos, nunca cero. No se verificó facturación/precisión OpenAI real.
+- RLIMIT y terminación de grupo son garantías Linux/Docker; host Windows no ofrece equivalencia.
+  No es sandbox de red completo, antimalware ni evaluación adversarial de un modelo remoto.
+- Backups: SHA-256 y snapshot consistente comprobados, sin firma externa/cifrado/retención ni
+  RPO/RTO productivos. Restauración verificada, sin promoción automática. Los destinos nuevos
+  se preservan para inspección; no se promete limpieza automática ni tolerancia a desastre de disco.
+- Se mantienen pendientes las mejoras productivas M5 (TLS, permisos runtime en destino, MFA/SSO,
+  retención, alertas y cuotas globales), tasas configurables y edición/cierre de requisiciones.
+- CI actualizado y sus pasos equivalentes ejecutados localmente; **no ejecutado en GitHub**.
+  Sin commits, push, despliegues externos, claves reales, adjudicaciones ni comunicaciones.

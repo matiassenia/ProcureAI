@@ -1,6 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP, localcontext
 from time import perf_counter, sleep
 from typing import Callable
+from uuid import uuid4
 
 from app.application.errors import ProcessingError
 from app.application.ports import LLMProvider
@@ -9,11 +10,18 @@ from app.application.ports import LLMProvider
 def extract_with_retries(provider: LLMProvider, pages, *, run_id: str, document_id: str,
                          max_retries: int, record: Callable[[dict], None],
                          input_price: Decimal | None = None, output_price: Decimal | None = None,
-                         sleeper=sleep):
+                          sleeper=sleep, before=None):
     for attempt in range(max_retries + 1):
         started = perf_counter()
         response = None
         error = None
+        call_id = str(uuid4())
+        if before:
+            before({"call_id": call_id, "run_id": run_id, "document_id": document_id,
+                    "provider": provider.name, "model": provider.model, "simulated": provider.simulated,
+                    "real_calls": 0 if provider.simulated else 1, "attempt": attempt + 1, "retry": attempt > 0,
+                    "latency_ms": 0, "input_tokens": None, "output_tokens": None,
+                    "estimated_cost_usd": None, "error_code": None, "outcome": "started"})
         try:
             response = provider.extract(pages)
         except ProcessingError as exc:
@@ -29,6 +37,7 @@ def extract_with_retries(provider: LLMProvider, pages, *, run_id: str, document_
                 cost = ((Decimal(response.input_tokens) * input_price + Decimal(response.output_tokens) * output_price)
                         / Decimal("1000000")).quantize(Decimal("0.00000001"), rounding=ROUND_HALF_UP)
         record({
+            "call_id": call_id, "outcome": "failed" if error else "completed",
             "run_id": run_id, "document_id": document_id,
             "provider": provider.name, "model": response.model if response else provider.model,
             "simulated": provider.simulated, "real_calls": 0 if provider.simulated else 1,

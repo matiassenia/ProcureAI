@@ -7,6 +7,7 @@ from app.infrastructure.config import get_settings
 from app.infrastructure.database import get_session
 from app.main import app
 from app.api.upload_limit import UploadLimitMiddleware
+from app.api.security import authorize
 
 
 def test_liveness_does_not_require_database():
@@ -15,20 +16,24 @@ def test_liveness_does_not_require_database():
 
 
 def test_demo_requires_explicit_fixture_mode():
+    app.dependency_overrides[authorize] = lambda: None
     with TestClient(app) as client:
         for payload in ({}, {"mode": "llm"}, {"mode": "fixtures", "send_email": True}):
             assert client.post("/api/v1/demo/evaluations", json=payload).status_code == 422
+    app.dependency_overrides.clear()
 
 
 def test_fixture_mode_can_be_disabled():
     settings = get_settings()
     original = settings.demo_fixtures_enabled
     settings.demo_fixtures_enabled = False
+    app.dependency_overrides[authorize] = lambda: None
     try:
         with TestClient(app) as client:
             response = client.post("/api/v1/demo/evaluations", json={"mode": "fixtures"})
             assert response.status_code == 403
     finally:
+        app.dependency_overrides.clear()
         settings.demo_fixtures_enabled = original
 
 

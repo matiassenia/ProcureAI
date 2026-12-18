@@ -40,7 +40,7 @@ def lock_review(session: Session, run_id, expected_revision):
     return record
 
 
-def correct_field(session: Session, run_id, payload):
+def correct_field(session: Session, run_id, payload, *, user_id=None):
     record = lock_review(session, run_id, payload.expected_revision)
     result = AnalysisResult.model_validate(record.result)
     offer = next((item for item in result.offers if item.id == payload.offer_id), None)
@@ -80,6 +80,7 @@ def correct_field(session: Session, run_id, payload):
     record.drafts = [item.model_dump(mode="json") for item in build_drafts(new_result)]
     version = save_version(session, record)
     session.add(ReviewRecord(id=uuid4(), analysis_id=run_id, revision=record.revision,
+        user_id=user_id, actor="authenticated_user" if user_id else "development_environment",
         evaluation_version=version, kind="correction", state=record.review_state, reason=payload.reason,
         changes={"offer_id": offer.id, "field": payload.field, "original": original_offer[payload.field],
                  "previous": previous, "corrected": corrected.model_dump(mode="json")[payload.field]}))
@@ -87,7 +88,7 @@ def correct_field(session: Session, run_id, payload):
     return record
 
 
-def decide(session: Session, run_id, payload):
+def decide(session: Session, run_id, payload, *, user_id=None):
     record = lock_review(session, run_id, payload.expected_revision)
     if payload.state == "recommendation_approved":
         if not record.result["evaluation"]["recommended_offer_id"]:
@@ -98,6 +99,7 @@ def decide(session: Session, run_id, payload):
     record.review_state = payload.state
     record.updated_at = datetime.now(timezone.utc)
     session.add(ReviewRecord(id=uuid4(), analysis_id=run_id, revision=record.revision,
+        user_id=user_id, actor="authenticated_user" if user_id else "development_environment",
         evaluation_version=latest_version(session, run_id), kind="decision", state=payload.state,
         reason=payload.reason, changes={"recommended_offer_id": record.result["evaluation"]["recommended_offer_id"]}))
     session.commit()

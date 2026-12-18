@@ -50,7 +50,7 @@ class AnalysisResponse(Model):
     id: UUID
     created_at: datetime
     updated_at: datetime
-    status: Literal["queued", "running", "pending_human_review", "failed"]
+    status: Literal["queued", "running", "pending_human_review", "failed", "cancelled"]
     current_node: str | None
     provider: Literal["simulated", "openai"]
     events: list[dict]

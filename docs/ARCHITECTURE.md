@@ -1,6 +1,9 @@
 # Arquitectura
 
-## Estado: fases 1 y 2, M3 y M4
+## Estado: fases 1 y 2, M3, M4, base M5 y M6
+
+Las secciones M3/M4/M5 conservan el diseño y límites de cada entrega histórica. La sección
+**Operación documental M6** al final sustituye sus límites de OCR, sincronía y recuperación.
 
 Monolito modular con API FastAPI, contratos Pydantic, persistencia SQLAlchemy 2 y PostgreSQL.
 Frontend React/TypeScript/Vite, Tailwind y componentes de estilo shadcn/ui versionados localmente.
@@ -33,8 +36,8 @@ El cargador comprueba que la cita exista y corresponda al valor. La evaluación 
 el snapshot completo de ofertas, requisito, tipo de cambio y su fuente, versión de reglas,
 fecha y motivos. PostgreSQL guarda documentos (incluido A2 como documento distinto),
 relaciones de duplicado y evaluaciones. JSON contiene importes como cadenas decimales.
-La tabla de evaluaciones es un registro histórico de ejecución, no un sistema completo de
-auditoría: control de acceso e inmutabilidad a nivel de base quedan para fase 5.
+La tabla de evaluaciones conserva snapshots comerciales; M5 añade identidad, autorización,
+eventos de auditoría e inmutabilidad mediante triggers (ADR 0006).
 
 M3 añade originales PDF/TXT inmutables fuera de SQL y metadatos en `documents`, manteniendo
 compatibles las filas anteriores. UUID, nombre original, tamaño, tipo, hash, backend, clave,
@@ -63,7 +66,7 @@ Redondeo monetario a centavos con ROUND_HALF_UP. Tipos de cambio positivos y exp
 Duplicado exacto por hash; representante canónico por ID ordenado, independiente del orden
 de entrada. Duplicados conservan fuentes, resultado técnico y motivo de exclusión.
 
-### Seguridad inicial
+### Seguridad documental heredada de M3 (ampliada por M5 abajo)
 
 Pydantic estricto en límites relevantes, rechazo de floats monetarios y campos extra,
 errores internos opacos y CORS limitado. Cargas acotadas: 5 MiB, 50 páginas y 60.000 caracteres
@@ -168,5 +171,115 @@ página de evidencia, valores originales/actuales y formulario de revisión. His
 se consultan por evaluación desde sus entradas de navegación. No se agregan métricas simuladas.
 
 La persistencia es histórica a nivel de aplicación, no auditoría protegida de administradores SQL.
-No hay identidad autenticada, RBAC, edición/cierre de requisiciones, tasas configurables ni OCR.
+La ausencia de identidad/RBAC describe la entrega histórica M4; M5 la sustituye como se indica abajo.
+Siguen pendientes edición/cierre de requisiciones, tasas configurables y OCR.
 La moneda de comparación se limita explícitamente a USD hasta ampliar el contrato del motor.
+
+## Seguridad, auditoría y observabilidad M5
+
+ADR 0006/0007 definen el estado actual. Flujo: React → sesión HttpOnly + CSRF → autorización
+global FastAPI → aplicación → motor determinístico. `users`, `sessions`, `rate_buckets` y
+`audit_events` en PostgreSQL; migración 0004 agrega `reviews.user_id` nullable sin atribución
+retroactiva. Argon2id con parámetros explícitos, secretos de sesión aleatorios, hashes SHA-256
+persistidos, expiración absoluta y revocación. Login/errores no distinguen cuentas inexistentes.
+Contadores atómicos compartidos, por IP/cuenta para login y por usuario para solicitudes.
+
+Monorganización: todos los roles pueden leer expedientes, evidencias y reportes. PROCUREMENT
+crea requisiciones/documentos/análisis, REVIEWER corrige y decide, AUDITOR solo lee;
+ADMIN también administra usuarios. Solo ADMIN/AUDITOR consultan auditoría de seguridad.
+No hay ACL por propietario. API protege descarga original, fixtures, evaluaciones y todas
+las operaciones M3/M4, aunque el cliente ignore controles visuales. Salud es pública.
+
+El contexto de petición transporta usuario y UUID de correlación al Session SQLAlchemy.
+Cambios ORM auditados en el mismo commit; inserción SQL de análisis auditada explícitamente.
+Evento HTTP registra método, plantilla/recurso validado y resultado. Motivos y evidencias
+se guardan en `reviews`, separados de logs operativos. La identidad viene del servidor.
+Triggers PostgreSQL impiden modificar/eliminar/truncar auditoría, reviews, versiones y
+evaluaciones. `infra/runtime-role.sql` restringe permisos de runtime; el propietario de
+migraciones tiene capacidad de DDL y no debe ser la identidad API de producción.
+
+Logs JSON por lista permitida y `X-Correlation-ID`, sin query/cuerpos/excepciones completas.
+OpenTelemetry opt-in exporta HTTP y ejecuciones por OTLP HTTP. Counters de solicitudes,
+errores, ejecuciones, intentos y tokens; histogramas de latencia; spans de IA con modelo,
+costo estimado, errores/reintentos sanitizados. Langfuse sigue opcional y filtrado.
+No hay exportación implícita de contenido mediante tracing automático de SDKs/grafo.
+
+Presupuesto IA por ejecución reserva llamadas incluyendo todos los reintentos, limita texto
+total y salida por llamada. No es cuota de factura ni reserva global diaria. El parser PDF
+mantiene límites y añade máximo de objetos internos, omitiendo imágenes al extraer bloques.
+Originales privados, hash al descargar, no-store y headers restrictivos. La defensa contra
+prompt injection depende también de validación de evidencia y dominio determinístico, no
+solo de la instrucción de sistema. No habilitar herramientas del modelo.
+
+Producción valida cookies Secure, orígenes HTTPS y ausencia de contraseña SQL de demo.
+CORS explícito, CSRF, CSP, nosniff y HSTS API en producción. Compose local conserva HTTP,
+credenciales ficticias y propietario SQL: no equivale a configuración productiva endurecida.
+Readiness exige revisión 0004. CI analiza dependencias y secretos; resultados en VERIFICATION.
+
+Pendientes: MFA/SSO, recuperación de cuenta, UI administrativa, retención/limpieza de sesiones
+y contadores, WORM externo, aislamiento CPU/memoria de PDF, antimalware, protección de borde,
+cuotas globales, alertas, TLS/proxy productivo y validación operativa del rol SQL runtime.
+No se afirma revocación de trabajos en curso, tolerancia durable a caídas ni preparación productiva.
+
+## Operación documental M6
+
+ADR 0008/0009 definen el estado actual:
+
+```text
+React → API autenticada → PostgreSQL: analyses + analysis_jobs
+                             ↑ claim/lease/token/heartbeat
+                        worker independiente → LangGraph
+                             ├── original local/S3 verificado
+                             ├── subproceso PDF → texto nativo / Tesseract local
+                             ├── candidatos JSONB por documento (checkpoint)
+                             ├── evidencia → dominio determinístico
+                             └── publicación versionada con fencing transaccional
+React → API → analysis_versions + reviews → ReportLab / openpyxl / JSON / TXT
+CLI backup → snapshot SQL + originales + SHA-256 → base nueva *_restore_test
+```
+
+`execute` encola por defecto. `analysis_jobs` mantiene estado, intentos, lease, token,
+checkpoints y eventos; comparte PostgreSQL sin broker adicional. Worker Compose separado,
+restart `unless-stopped`, memoria/CPU acotadas y volumen documental compartido. Claims con
+`SKIP LOCKED`, heartbeat independiente y guard transaccional antes de confirmar cualquier
+escritura. Cancelar invalida token. Reintentos explícitos para fallos, recuperación automática
+de procesos interrumpidos al vencer lease, máximo tres claims incluyendo los recuperados.
+
+LangGraph permanece como orquestador. Su estado con ORM/bytes no se serializa: checkpoints
+JSONB de páginas y candidatos por documento evitan repetir extracciones terminadas; ingestión,
+validación y reglas se reproducen. No se integra un segundo `PostgresSaver` para persistir
+objetos arbitrarios ni pickle. Una evolución de estado JSON puro permitiría revisitarlo.
+Publicación de versión y estado final/job completo en la misma transacción con fencing;
+sin publicación después de cancelar o perder lease. Campos intermedios no están disponibles
+como reportes. Versiones protegidas y PK evitan duplicación de artefactos comerciales.
+
+Cada intento registra intención antes del proveedor. `started` sin cierre indica consumo
+incierto, nunca cero; la métrica de llamadas cuenta intenciones remotas incluyendo las inciertas.
+Las métricas y el presupuesto acumulado sobreviven recuperaciones y reintentos. Una caída entre
+llamada remota y checkpoint puede duplicar llamada/costo; no existe exactly-once remoto. El modo
+síncrono explícito conserva compatibilidad histórica, sin garantías durables.
+
+El parser PDF se ejecuta en proceso desechable con timeout del padre y RLIMIT_AS/CPU/FSIZE en
+Linux. Tesseract solo se invoca para páginas sin texto utilizable, produce TSV y cajas en puntos
+PDF. No se ejecutan adjuntos ni herramientas. Página conserva procedencia/confianza/advertencias
+y completitud; OCR incompleto se persiste y detiene el análisis. OCR completo fuerza revisión
+humana, incluso con confianza alta. El original nunca se altera. Windows no ofrece los mismos
+límites duros; Docker Linux es el entorno operativo reproducible.
+
+Reportes PDF/Excel consultan versiones validadas bajo lock compartido y RBAC existente;
+incluyen contexto persistido de requisición/decisiones, versión, vigencia y generación UTC.
+Excel mantiene Decimal hasta escritura numérica, acompaña importes con texto exacto y fuerza
+tipo string para cualquier dato textual no confiable. PDF compagina tablas/fichas con ReportLab.
+
+Backup toma snapshot SQL compartido con pg_dump, inventaría originales inmutables por adaptador,
+verifica tamaño/hash y escribe manifiesto. Restauración crea únicamente una base nueva y un
+directorio nuevo. Compara todas las tablas, incluidas seguridad/auditoría, antes de reubicar
+originales al almacenamiento local aislado. Procedimiento: `BACKUP_RESTORE.md`.
+
+La UI muestra progreso, estado OCR, calidad por página, historial/reintentos autorizados y cuatro
+formatos descargables. Sondeo se detiene en estados terminales para acotar solicitudes; logout
+sigue disponible si el usuario alcanzó el límite de solicitudes, manteniendo autenticación/CSRF.
+
+Límites actuales: sin antimalware/sandbox de red completo, exactamente una llamada remota,
+firma/cifrado/retención de backups ni promoción productiva automatizada. Se mantienen los límites
+de identidad, organización única, tasas configurables y operación productiva de M5 no sustituidos.

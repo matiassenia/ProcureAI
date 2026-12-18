@@ -1,10 +1,11 @@
 # ProcureAI
 
 Base de una plataforma de gestión documental, procura y evaluación trazable de ofertas.
-**Fases 1 y 2, M3 y M4 implementados.** Motor determinístico, documentos PDF/TXT,
+**Fases 1 y 2, M3, M4, base M5 y M6 implementados.** Motor determinístico, documentos PDF/TXT,
 almacenamiento local/S3, extracción estructurada, workflow LangGraph e interfaz empresarial
-con requisiciones y revisión humana persistida/versionada.
-La demo sin credenciales y la simulación permanecen disponibles. Ningún modo adjudica
+con requisiciones y revisión humana persistida/versionada. M6 incorpora OCR Tesseract local,
+worker durable PostgreSQL, reportes PDF/Excel y recuperación aislada con hashes.
+La demo sin credenciales de IA y la simulación permanecen disponibles tras login. Ningún modo adjudica
 ni envía comunicaciones. La extracción OpenAI requiere selección explícita y credencial.
 
 ## Inicio rápido con Docker
@@ -19,7 +20,13 @@ docker compose up -d --build
 docker compose ps -a
 ```
 
-Abrir **http://localhost:5173**. El Dashboard muestra conteos de la base local.
+Crear el primer administrador (contraseña interactiva, sin valor predeterminado):
+
+```sh
+docker compose exec api python -m app.bootstrap nombre.admin
+```
+
+Abrir **http://localhost:5173** e iniciar sesión. El Dashboard muestra conteos de la base local.
 En **Demo fixtures**, pulsar **Ejecutar demo con fixtures** para el caso histórico.
 La migración se ejecuta como tarea previa al arranque de la API; no hay `create_all`.
 
@@ -32,7 +39,7 @@ el PDF con PyMuPDF; el simulado interpreta líneas reconocidas sin usar un model
 |---|---|---|
 | Frontend React vía Nginx | http://localhost:5173 | HTTP y Playwright |
 | FastAPI / OpenAPI | http://localhost:8000/docs | HTTP y evaluación persistida |
-| Liveness / readiness | `/health/live`, `/health/ready` en API | HTTP 200; revisión `0003` |
+| Liveness / readiness | `/health/live`, `/health/ready` en API | Revisión requerida `0005` |
 | PostgreSQL | `127.0.0.1:5433` | Salud, migraciones e integración |
 | MinIO opcional | `127.0.0.1:9000` / consola `:9001` | Salud HTTP y flujo S3 real comprobados |
 
@@ -83,19 +90,21 @@ El ranking ordena precio y luego plazo; la recomendación A está **pendiente de
 
 ## API
 
-```sh
-curl --fail http://127.0.0.1:8000/health/ready
-curl --fail -X POST http://127.0.0.1:8000/api/v1/demo/evaluations \
-  -H 'Content-Type: application/json' -d '{"mode":"fixtures"}'
-```
+La salud es pública. `/api/v1` requiere sesión; escrituras, además, CSRF.
+Ejemplo Python interactivo sin contraseñas en argv ni archivos:
 
-En PowerShell puede usarse:
-
-```powershell
-$result = Invoke-RestMethod -Method Post -Uri http://127.0.0.1:8000/api/v1/demo/evaluations -ContentType 'application/json' -Body '{"mode":"fixtures"}'
-$result.evaluation
-Invoke-RestMethod "http://127.0.0.1:8000/api/v1/evaluations/$($result.id)"
-Invoke-RestMethod http://127.0.0.1:8000/api/v1/documents/A2.txt
+```python
+import getpass
+import httpx
+with httpx.Client(base_url="http://127.0.0.1:8000") as client:
+    login = client.post("/api/v1/auth/login", json={
+        "username": input("Usuario: "), "password": getpass.getpass()})
+    login.raise_for_status()
+    client.headers["X-CSRF-Token"] = login.json()["csrf_token"]
+    result = client.post("/api/v1/demo/evaluations", json={"mode": "fixtures"})
+    result.raise_for_status()
+    print(result.json()["id"])
+    client.post("/api/v1/auth/logout").raise_for_status()
 ```
 
 Endpoints:
@@ -116,7 +125,7 @@ la relación de duplicado y ambos documentos se conservan en PostgreSQL.
 | `GET /api/v1/documents/{id}/metadata` | Nombre, hash, tamaño, backend, páginas, bloques y errores |
 | `GET /api/v1/documents/{id}/original` | Descarga verificada por hash del original |
 | `POST /api/v1/analyses` | Crea solicitud idempotente por `request_id` UUID |
-| `POST /api/v1/analyses/{id}/execute` | Ejecuta LangGraph síncronamente |
+| `POST /api/v1/analyses/{id}/execute` | Encola idempotentemente para el worker LangGraph |
 | `GET /api/v1/analyses/{id}` | Estado, pasos, resultados, citas y consumo |
 | `GET /api/v1/analyses/{id}/report` | Reporte comparativo JSON con evidencias |
 | `GET /api/v1/analyses/{id}/report?download=true` | Reporte TXT descargable |
@@ -140,8 +149,10 @@ Ejemplo después de cargar documentos y obtener sus IDs:
 ficticias a esa requisición. No se incorporan tasas de mercado. Se admiten hasta diez documentos con IDs
 y etiquetas únicos. Mismo UUID con otra solicitud devuelve 409; repetir una ejecución
 terminal devuelve el resultado sin nuevas llamadas. Los estados son `queued`, `running`,
-`pending_human_review` y `failed`. No hay procesamiento comercial de resultados parciales.
-Una caída de proceso en `running` requiere crear una nueva solicitud; no se afirma una cola durable.
+`pending_human_review`, `failed` y `cancelled`. No hay procesamiento comercial de resultados parciales.
+El worker recupera trabajos interrumpidos tras vencer su lease, con límite de intentos y checkpoints
+por documento. Una llamada IA puede repetirse si el proceso cae antes de guardar su checkpoint;
+su consumo incierto permanece explícito. Garantías detalladas en ADR 0008.
 
 ### Modos de extracción
 
@@ -168,8 +179,9 @@ al modelo ni envío de mensajes. Los borradores y reportes son determinísticos.
 
 Por defecto: 5 MiB/archivo, 50 páginas y 60.000 caracteres/documento. Nombre, extensión,
 tipo MIME, firma PDF y codificación TXT se validan; no se admiten rutas. El análisis valida
-la estructura PDF y rechaza corrupción, cifrado, vacío o páginas escaneadas sin texto.
-Se conserva el original cuando un análisis falla. No hay OCR ni ejecución de contenido.
+la estructura PDF y rechaza corrupción/cifrado. Páginas sin texto utilizable usan OCR Tesseract
+local dentro de un subproceso acotado. OCR incompleto conserva páginas/errores y bloquea resultados.
+Se conserva el original cuando un análisis falla. No se ejecuta contenido documental.
 
 Métricas por intento: ejecución, documento, proveedor, modelo, latencia, reintento, código
 de error, tokens y costo estimado cuando corresponda. En simulado `real_calls=0`, tokens
@@ -191,7 +203,8 @@ python -m pip install -e './backend[test]'
 docker compose up -d postgres
 cd backend
 python -m alembic upgrade head
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload
+python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --no-proxy-headers --reload
+# En otra terminal desde backend: python -m app.worker
 ```
 
 En otra terminal, desde `frontend`:
@@ -206,6 +219,9 @@ contenedores que ocupen los mismos puertos. En Windows se usa `127.0.0.1` en la 
 SQL para evitar esperas de resolución/conexión IPv6 de `localhost`.
 
 ## Pruebas
+
+Diagnóstico del registro de PostgreSQL, condiciones de arranque de GitHub Actions y
+configuración opcional de Secrets: [docs/CI.md](docs/CI.md).
 
 Backend sin integración (desde `backend`, entorno virtual activo):
 
@@ -250,8 +266,8 @@ $env:MIGRATION_TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-pass
 python backend/scripts/verify_migrations.py
 ```
 
-El script comprueba 0001→0003→0001→0003 y 0002→0003→0002→0003 solo en una base
-terminada en `_migration_test`, conservando datos anteriores y versionando resultados M3.
+El script comprueba ciclos desde 0001/0002/0003/0004 hasta 0005 solo en una base
+terminada en `_migration_test`, conservando datos anteriores y la atribución histórica M4.
 La reversión elimina datos de hitos posteriores en esa base desechable, no toca la demo.
 
 Frontend y smoke E2E (desde `frontend`, con la demo completa en ejecución):
@@ -260,15 +276,16 @@ Frontend y smoke E2E (desde `frontend`, con la demo completa en ejecución):
 npm ci
 npm run build
 npx playwright install chromium
+# Activar provisionamiento efímero explícito: E2E_PROVISION_LOCAL=true
 npm run test:e2e
 ```
 
 En este host Windows la ejecución final usó `NODE_OPTIONS='--max-old-space-size=128 --max-semi-space-size=1'`
 por presión de memoria; comandos e incidencias reproducidos en `docs/VERIFICATION.md`.
 
-Los siete E2E cubren fixtures, errores HTTP, cuatro PDF con reporte/consultas, PDF corrupto,
+Los ocho E2E históricos M5 cubren fixtures, errores HTTP, cuatro PDF con reporte/consultas, PDF corrupto,
 requisiciones, revisión/corrección, decisiones, concurrencia en dos pestañas, versiones y navegación
-responsive, con un worker para acotar memoria. La suite backend final M4 dio **105 passed**
+responsive y login/logout, con un worker para acotar memoria. La suite backend histórica M4 dio **105 passed**
 con PostgreSQL y MinIO locales. GitHub Actions reproduce estos pasos; su ejecución remota queda
 pendiente hasta subir el repositorio.
 
@@ -282,7 +299,7 @@ backend/
   app/application/             Fixtures, contratos y coordinación
   app/infrastructure/          Configuración, SQLAlchemy y PostgreSQL
   app/api/ / app/main.py        HTTP, esquemas y salud
-   migrations/                  Alembic 0001–0003
+    migrations/                  Alembic 0001–0005
   fixtures/                    A, B, C, A2 y escenario TXT; cuatro PDF en pdf/
   scripts/                     Generación de PDF y comprobación de migraciones
   tests/                       Reglas, extracción, proveedores, API, PostgreSQL y S3
@@ -296,7 +313,7 @@ docs/
   ARCHITECTURE.md               Límites, datos y seguridad
   ROADMAP.md                    Ejercicio de tres horas y portfolio ampliado
   VERIFICATION.md               Evidencia real de esta ejecución
-   adr/                         Decisiones 0001–0005
+    adr/                         Decisiones 0001–0009
 ```
 
 ## Recorrido M4
@@ -317,7 +334,8 @@ docs/
 6. Consultar historial/versiones; las históricas son de solo lectura y están marcadas como
    obsoletas. Descargar reportes y consultas TXT o copiar borradores. No hay envío.
 
-Las revisiones se identifican como **entorno de desarrollo, sin identidad autenticada**.
+Las revisiones anteriores a M5 conservan **entorno de desarrollo, sin identidad autenticada**;
+las nuevas registran el UUID del usuario autenticado.
 `expected_revision` es obligatorio para escribir; una revisión obsoleta devuelve **409** y
 requiere recarga explícita. Aprobar una recomendación no crea una orden de compra.
 
@@ -351,11 +369,140 @@ Valor nulo manual elimina el campo actual, conservando el original y las version
 
 ## Alcance pendiente y próximo hito
 
-**Próximo: M5**, autenticación/RBAC y auditoría protegida. Permanecen pendientes OCR,
-tasas configurables, edición/cierre de requisiciones, informes PDF, ejecución durable tras caída,
+**M5:** autenticación/RBAC, auditoría y observabilidad incorporadas; límites abajo.
+**M6:** OCR local, reportes PDF/Excel, ejecución durable y restauración aislada incorporados.
+Permanecen pendientes tasas configurables, edición/cierre de requisiciones,
 prueba externa OpenAI y verificación de Langfuse real. El motor actual compara en USD;
 ofertas EUR de requisiciones nuevas quedan no comparables sin una tasa explícita implementada.
 La demo fixtures sigue independiente; la revisión editable corresponde al análisis documental.
-M4 no completa M5/M6. Resultados ejecutados y límites en `docs/VERIFICATION.md`.
+Resultados ejecutados, hallazgos de seguridad y límites en `docs/VERIFICATION.md`.
+
+## Seguridad y operación M5
+
+Una sola organización, sin aislamiento multi-tenant. Lecturas comerciales requieren
+autenticación, incluidos originales, fixtures, reportes e historial. Permisos en backend:
+
+| Rol | Lectura de expedientes/evidencias | Requisiciones, documentos, análisis | Correcciones y decisiones | Usuarios / auditoría |
+|---|---|---|---|---|
+| ADMIN | Sí | Sí | Sí | Gestión / lectura |
+| PROCUREMENT | Sí | Sí | No | No |
+| REVIEWER | Sí | No | Sí | No |
+| AUDITOR | Sí | No | No | Solo lectura de auditoría |
+
+Los roles de lectura ven evidencia de la organización para auditar reportes. Sin ACL por
+documento ni propiedad individual. ADMIN gestiona cuentas por API (sin pantalla administrativa):
+`GET/POST /api/v1/admin/users`, `POST /api/v1/admin/users/{uuid}` con `role`, `active` y
+`password` opcional; `POST /api/v1/admin/users/{uuid}/revoke`. Alta exige `username`, `password`
+(12–256 caracteres) y `role`. Usar cliente autenticado, `getpass.getpass()` y CSRF.
+`GET /api/v1/audit?offset=0&limit=20` reservado a ADMIN/AUDITOR.
+`GET /api/v1/admin/config` permite a ADMIN inspeccionar configuración efectiva sin secretos;
+los cambios operativos se realizan mediante entorno y reinicio, no desde una API mutable.
+
+Argon2id, sesiones de 8 horas por defecto, cookie HttpOnly/SameSite Strict y revocación SQL.
+`GET /api/v1/auth/me` recupera identidad/CSRF tras recarga. Logout y cambios de acceso revocan.
+Cinco intentos por cuenta/15 min y veinte por IP/15 min; rate limit autenticado 300/min.
+Fallos no revelan si existe la cuenta. Crear ADMIN solo cuando no hay usuarios activos;
+si ya los hay, gestionar con ADMIN existente. No se borra ni reasigna historia M4.
+
+Sin Docker, desde `backend`, después de Alembic: `python -m app.bootstrap nombre.admin`.
+Producción requiere `ENVIRONMENT=production`, `SESSION_COOKIE_SECURE=true`, orígenes HTTPS
+explícitos y `DATABASE_URL` privada. TLS en proxy. Separar migrador del usuario SQL
+runtime con `infra/runtime-role.sql` (contraseña por prompt `psql`, nunca predeterminada).
+Compose es demo local, con credenciales SQL/S3 ficticias y propietario SQL;
+no constituye configuración de producción. Configuración operativa administrada por entorno.
+
+Auditoría append-only y revisiones/versiones/evaluaciones protegidas por triggers contra
+UPDATE/DELETE/TRUNCATE. El propietario SQL puede retirarlos; no es archivo WORM.
+Logs JSON sin cuerpos/query/secretos y correlation IDs UUID. `OTEL_ENABLED=true` habilita
+trazas/métricas OTLP HTTP hacia `OTEL_ENDPOINT`; desactivado por defecto, igual que Langfuse.
+Sin instrumentar automáticamente prompts, SQL ni respuestas. Métricas HTTP, errores y latencia;
+ejecuciones e intentos IA con modelo, tokens, costo estimado, errores y reintentos sanitizados.
+
+`LLM_MAX_CALLS_PER_ANALYSIS` reserva reintentos antes de llamar; `LLM_MAX_INPUT_CHARS`
+limita texto total. Salida/timeout/reintentos configurables. Sin cuota monetaria global.
+PDF mantiene 5 MiB/50 páginas/60.000 caracteres y añade tope de 100.000 objetos internos.
+M6 añade aislamiento de recursos del parser en Linux y recuperación durable. Pendientes:
+antimalware, MFA/SSO, retención y alertas operativas.
+
+E2E locales, desde `frontend`:
+
+```powershell
+$env:E2E_PROVISION_LOCAL='true'
+npm run test:e2e
+```
+
+Provisiona explícitamente en Compose una cuenta ADMIN aleatoria de desarrollo, sin imprimir
+contraseña; al terminar la desactiva y revoca sesiones, preservando historial. Alternativamente
+usar `E2E_USERNAME`/`E2E_PASSWORD` efímeros de pruebas. No se guardan trazas Playwright
+con credenciales. Si se interrumpe forzosamente la suite, revisar/desactivar cuentas `e2e-*`.
+CI analiza dependencias y secretos sin ignorar hallazgos. Ver resultados en VERIFICATION;
+pasar pruebas funcionales no equivale a estar listo para producción.
 
 El alcance de tres horas original y el desarrollo ampliado se distinguen en [ROADMAP](docs/ROADMAP.md).
+
+## Operación documental M6
+
+```sh
+docker compose up -d --build --wait api worker frontend
+docker compose logs --tail 100 worker
+```
+
+La API responde a `execute` sin esperar OCR/IA. El frontend sondea progreso, calidad por página,
+historial, errores y consumo; deja de sondear al alcanzar un estado terminal. ADMIN/PROCUREMENT
+pueden cancelar y autorizar reintentos dentro del máximo. Lectura y descargas conservan RBAC M5.
+`ASYNC_PROCESSING=false` habilita exclusivamente compatibilidad síncrona explícita; la regresión
+histórica la utiliza y las pruebas M6 ejercitan el worker real por separado.
+
+| Ruta adicional | Función |
+|---|---|
+| `GET /analyses/{id}/execution` | Estado de trabajo, intentos, máximo e historial |
+| `GET /analyses/{id}/quality` | Páginas, procedencia nativa/OCR, confianza y fallos |
+| `POST /analyses/{id}/retry` | Reintento autorizado de un fallo registrado |
+| `POST /analyses/{id}/cancel` | Cancelar pendiente/en procesamiento; invalida token |
+| `GET /analyses/{id}/report?format=pdf` | PDF ReportLab, versión actual o `version=N` |
+| `GET /analyses/{id}/report?format=xlsx` | Excel openpyxl de seis hojas, versionado |
+| `GET /analyses/{id}/export.json` | JSON descargable, decimales exactos y contexto |
+
+Todas las rutas anteriores llevan prefijo `/api/v1`. TXT conserva `report?download=true`.
+PDF/Excel usan únicamente snapshots persistidos y validados. Los textos Excel siempre son
+strings, nunca fórmulas; las columnas de importes exactos complementan la precisión numérica
+limitada de Excel. No se reevalúa ni se llama a IA al descargar un informe.
+
+OCR predeterminado: spa+eng, 150 DPI, 12 Mpx/página, timeout 20 s/página. Parser: 120 s/documento,
+768 MiB, 120 s CPU y temporales de 16 MiB en Linux. Página OCR conserva cajas en puntos PDF,
+confianza mínima de palabras, procedencia y advertencias. Toda página reconocida exige revisión;
+una página incompleta bloquea publicación. En Windows no se prometen los límites RLIMIT de Linux.
+`.env.example` documenta variables; Docker instala Tesseract y ambos idiomas, sin servicio externo.
+
+Backups reproducibles y restauración segura: **[docs/BACKUP_RESTORE.md](docs/BACKUP_RESTORE.md)**.
+La CLI verifica un dump consistente y originales con SHA-256; restaura exclusivamente a una base
+nueva `_restore_test` y almacenamiento nuevo. Compara todas las tablas antes de reubicar originales.
+
+### Suite Linux reproducible (OCR y restauración incluidos)
+
+```powershell
+docker build --target verification -t procureai-verification backend
+docker run --rm --network procureai_default -e 'TEST_DATABASE_URL=postgresql+psycopg://procureai:local-demo-password@postgres:5432/procureai_test?connect_timeout=5' procureai-verification
+```
+
+Sin MinIO opcional se omiten sus dos pruebas de red. Para incluirlas, con MinIO del proyecto
+saludable, se comparte su red local para mantener endpoint loopback explícito:
+
+```powershell
+docker run --rm --network container:procureai-minio-1 -e 'TEST_DATABASE_URL=postgresql+psycopg://procureai:local-demo-password@postgres:5432/procureai_test?connect_timeout=5' -e 'S3_TEST_ENDPOINT=http://127.0.0.1:9000' procureai-verification
+```
+
+Las pruebas operativas crean bases UUID aisladas y las conservan para inspección; los originales
+temporales del contenedor se eliminan al salir. No restauran ni revierten la base de desarrollo.
+Fixtures adicionales: `scanned.pdf` y `mixed.pdf`, generados por
+`python backend/scripts/generate_scanned_fixtures.py`; son documentos ficticios, no salidas OCR.
+Resultados exactos, incidencias y límites actuales: **[VERIFICATION](docs/VERIFICATION.md#verificación-m6)**.
+
+Para E2E repetibles, preferir `compose.verification.yaml` con un **nombre de proyecto nuevo**
+por corrida: reutiliza imágenes locales, expone 5434/8001/5174 y mantiene base/volúmenes propios.
+Evita consumir contadores y mezclar expedientes con desarrollo. Configurar `E2E_BASE_URL`,
+`COMPOSE_PROJECT_NAME` y `COMPOSE_FILE` para que el provisionamiento apunte al mismo proyecto;
+comandos completos en VERIFICATION. El modo local crea/desactiva una cuenta aleatoria por caso,
+sin aumentar cuotas ni desactivar seguridad. Detener con `docker compose ... stop` conserva
+datos de prueba para inspección. La entrega final comprobó **167 backend + 11 E2E**, sin fallos
+ni omisiones en esas ejecuciones.

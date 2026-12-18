@@ -25,6 +25,7 @@ export interface UploadedDocument {
   storage_backend: "local" | "s3";
   text_status: string;
   error_code: string | null;
+  pages?: { number: number; origin: "native" | "ocr"; confidence: number | null; complete: boolean; quality_warnings: string[] }[];
 }
 
 export interface AnalysisResult {
@@ -42,12 +43,13 @@ export interface Analysis {
   requisition_id: string | null;
   id: string;
   provider: "simulated" | "openai";
-  status: "queued" | "running" | "pending_human_review" | "failed";
+  status: "queued" | "running" | "pending_human_review" | "failed" | "cancelled";
   current_node: string | null;
   result: AnalysisResult | null;
   error: { code: string; message: string; node: string } | null;
   events: { node: string; event: string; at: string }[];
   metrics: {
+    outcome?: "started" | "completed" | "failed";
     provider: string; model: string; simulated: boolean; attempt: number; retry: boolean;
     real_calls: number; input_tokens: number | null; output_tokens: number | null;
     latency_ms: number; estimated_cost_usd: string | null; error_code: string | null;
