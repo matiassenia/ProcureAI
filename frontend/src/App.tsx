@@ -4,12 +4,13 @@ import { Button } from "./components/ui/button";
 import Demo from "./components/Demo";
 import { DocumentAnalysis } from "./components/DocumentAnalysis";
 import { ReviewWorkspace } from "./components/ReviewWorkspace";
+import { ProcurementAssistant } from "./components/ProcurementAssistant";
 import { api, type Page } from "./lib/api";
 import { useUser } from "./components/Auth";
 
 type Requisition = { id: string; title: string; description: string; status: string; created_at: string; technical_requirement: { minimum_power: string; unit: string; rating: string }; comparison_currency: string };
 type Run = { id: string; status: string; review_state: string; created_at: string; provider: string };
-const navigation = [ ["dashboard", "Dashboard", LayoutDashboard], ["requisitions", "Requisiciones", ClipboardList], ["documents", "Documentos", FileUp], ["evaluations", "Evaluaciones", GitCompareArrows], ["history", "Historial de decisiones", History], ["reports", "Reportes y consultas", FileText], ["demo", "Demo fixtures", Layers3] ] as const;
+const navigation = [ ["dashboard", "Dashboard", LayoutDashboard], ["requisitions", "Requisiciones", ClipboardList], ["documents", "Documentos", FileUp], ["evaluations", "Evaluaciones", GitCompareArrows], ["history", "Historial de decisiones", History], ["reports", "Reportes y consultas", FileText], ["assistant", "Asistente de procura", FileText], ["quality", "Calidad de IA", GitCompareArrows], ["demo", "Demo fixtures", Layers3] ] as const;
 export const stateLabels: Record<string, string> = { pending_review: "Pendiente de revisión", clarification_required: "Requiere aclaración", reviewed: "Revisado", recommendation_approved: "Recomendación aprobada", recommendation_rejected: "Recomendación rechazada", queued: "En cola", running: "Procesando", failed: "Error de procesamiento", pending_human_review: "Procesado", open: "Abierta", cancelled: "Cancelado" };
 
 export default function App() {
@@ -73,6 +74,8 @@ export default function App() {
         {["evaluations", "history", "reports"].includes(route) && <><p className="text-sm text-slate-500">Abra una evaluación para consultar su comparación, historial y reportes versionados.</p>{list}</>}
         {reviewId && <ReviewWorkspace key={reviewId} id={reviewId} />}
         {route === "demo" && (canProcure ? <Demo /> : <p>Ejecutar fixtures requiere rol PROCUREMENT o ADMIN.</p>)}
+        {route === "assistant" && <ProcurementAssistant />}
+        {route === "quality" && (user.role === "ADMIN" ? <ProcurementAssistant key="quality" administrative /> : <p>Se requiere rol administrador.</p>)}
       </main>
     </div>
   </div>;

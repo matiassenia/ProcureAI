@@ -16,3 +16,5 @@ services:
   frontend:
     image: procureai-frontend:latest
     ports: !override ["127.0.0.1:5174:80"]
+  minio:
+    ports: !override ["127.0.0.1:9002:9000", "127.0.0.1:9003:9001"]

@@ -51,3 +51,18 @@ integración verificable. No ejecutar código de documentos ni habilitar herrami
   restauración sobre desarrollo. La prueba compara todas las tablas antes de reubicar storage.
 - Suite Linux completa reproducible: target Docker `verification`; incluye Tesseract y clientes PG.
   Las pruebas operativas crean bases UUID aisladas y las conservan para inspección.
+
+## M7: calidad y asistente
+
+- Benchmark ficticio versionado en `backend/datasets`; el oráculo es manual e independiente del parser.
+- Exportar proveedor, modelo solicitado/resuelto, hash de dataset, prompt, configuración y modo real/simulado.
+- No comparar como equivalentes un benchmark simulado y uno real. Tokens y costos desconocidos son nulos.
+- Reservar consumo antes de cada intento real, incluidos reintentos; no descontar errores de uso desconocido.
+- El asistente es extractivo/determinístico con LangGraph: no hay agente con SQL ni herramientas de escritura.
+- Cada consulta y recuperación de fuente M7 exige principal del backend, RBAC y ámbito del recurso.
+- M7 reutiliza exclusivamente la sesión M5, CSRF y los roles ADMIN/PROCUREMENT/REVIEWER/AUDITOR.
+- No provisionar credenciales paralelas M7. El ámbito es la organización única de M5.
+- Reservas IA persistidas antes del envío, reconstruidas desde métricas al recuperar checkpoints.
+- Tracing automático LangSmith desactivado también en conversación. Langfuse solo recibe metadatos permitidos.
+- No ejecutar smoke OpenAI/Langfuse real sin autorización expresa. El runner exige `--allow-external`;
+  OpenAI exige presupuesto monetario y ambas tarifas. Usar exclusivamente el corpus ficticio.

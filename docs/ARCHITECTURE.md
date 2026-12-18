@@ -1,6 +1,6 @@
 # Arquitectura
 
-## Estado: fases 1 y 2, M3, M4, base M5 y M6
+## Estado: fases 1 y 2, M3, M4, base M5, M6 y M7 integrado
 
 Las secciones M3/M4/M5 conservan el diseño y límites de cada entrega histórica. La sección
 **Operación documental M6** al final sustituye sus límites de OCR, sincronía y recuperación.
@@ -21,6 +21,13 @@ PDF/TXT → DocumentStorage (local / S3) → PyMuPDF / UTF-8 → LangGraph
 ```
 
 ### Límites
+
+M7 añade el recorrido `React → sesión M5 + CSRF → principal/RBAC/organización → LangGraph de consulta
+tipada → snapshot autorizado → motor determinístico → respuesta con fuentes/versiones`.
+Las recuperaciones de fuentes vuelven a autorizar en servidor. El runner separado procesa
+el corpus ficticio versionado y produce artefactos JSON/CSV locales para el panel admin.
+El principal procede exclusivamente del usuario autenticado M5; las rutas M7 conservan
+auditoría global y permisos de organización única. ADR 0010 y `M7.md` detallan límites.
 
 - `domain`: requisitos, ofertas con fuentes, tipos monetarios y reglas puras.
 - `application`: puertos, contratos de extracción, evidencia, LangGraph, reportes y coordinación.

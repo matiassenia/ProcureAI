@@ -14,6 +14,8 @@ jobs:
     timeout-minutes: 20
     env:
       TEST_DATABASE_URL: postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_test?connect_timeout=5
+      LANGFUSE_ENABLED: 'false'
+      OPENAI_API_KEY: ''
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -77,6 +79,9 @@ jobs:
         run: |
           docker build --target verification -t procureai-verification backend
           docker run --rm --network procureai_default -e TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@postgres:5432/procureai_test?connect_timeout=5' procureai-verification
+      - name: Benchmark ficticio sin llamadas externas
+        working-directory: backend
+        run: python scripts/evaluate_models.py --provider simulated
       - name: Analizar dependencias Python
         if: always()
         run: |

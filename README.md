@@ -1,10 +1,12 @@
 # ProcureAI
 
 Base de una plataforma de gestión documental, procura y evaluación trazable de ofertas.
-**Fases 1 y 2, M3, M4, base M5 y M6 implementados.** Motor determinístico, documentos PDF/TXT,
+**Fases 1 y 2, M3, M4, base M5, M6 y M7 integrados.** Motor determinístico, documentos PDF/TXT,
 almacenamiento local/S3, extracción estructurada, workflow LangGraph e interfaz empresarial
 con requisiciones y revisión humana persistida/versionada. M6 incorpora OCR Tesseract local,
 worker durable PostgreSQL, reportes PDF/Excel y recuperación aislada con hashes.
+M7 incorpora reservas IA persistidas, benchmark ficticio, JSON/CSV y asistente extractivo
+con fuentes versionadas bajo sesión/RBAC/CSRF M5.
 La demo sin credenciales de IA y la simulación permanecen disponibles tras login. Ningún modo adjudica
 ni envía comunicaciones. La extracción OpenAI requiere selección explícita y credencial.
 
@@ -313,7 +315,7 @@ docs/
   ARCHITECTURE.md               Límites, datos y seguridad
   ROADMAP.md                    Ejercicio de tres horas y portfolio ampliado
   VERIFICATION.md               Evidencia real de esta ejecución
-    adr/                         Decisiones 0001–0009
+   adr/                         Decisiones 0001–0010
 ```
 
 ## Recorrido M4
@@ -367,7 +369,38 @@ Confirmar usa `origin=confirmed` y `evidence={"value":"1200","page":1,"quote":"P
 del mismo valor. Se valida contra el documento original. Modo manual no admite evidencia.
 Valor nulo manual elimina el campo actual, conservando el original y las versiones anteriores.
 
-## Alcance pendiente y próximo hito
+## M7: calidad y asistente de procura
+
+- **Asistente de procura:** consultas sobre requisiciones, ofertas, elegibilidad, importes,
+  faltantes, evidencia, decisiones, historial y consultas pendientes. Respuestas determinísticas
+  con fuentes y versión; sin síntesis libre ni herramientas de escritura. Selección de intención
+  local y tipo explícito de consulta. No necesita OpenAI ni consume tokens conversacionales.
+- **Identidad:** sesión M5 HttpOnly, CSRF y cuatro roles existentes. Lecturas en organización
+  única; decisiones para ADMIN/REVIEWER/AUDITOR y calidad solo ADMIN. Sin credenciales paralelas.
+- **Calidad de IA:** panel administrativo con métricas, distinción real/simulado y exportación.
+  Diez documentos ficticios independientes del escenario inicial; oráculo manual versionado.
+- **OpenAI:** presupuesto por ejecución para llamadas/tokens/costo estimado, reserva previa
+  a cada intento y semáforo por proceso. Prompts versionados por contenido y modelos resueltos
+  trazables; no hay fallback silencioso. Langfuse opcional exporta solo metadatos.
+
+Desde `backend`, con entorno virtual activo y Langfuse desactivado:
+
+```sh
+python scripts/evaluate_models.py --provider simulated
+```
+
+Guarda JSON/CSV en `backend/.local/quality`. El simulado no mide calidad de un LLM real.
+Resultado ejecutado: **49/63 campos correctos (77,78 %)**, evidencia respaldada **100 %**,
+detección de faltantes **100 %**, afirmaciones indebidas **0 %**, respuestas inválidas **0 %**,
+cero llamadas reales, tokens/costo nulos. El PDF escaneado se evalúa como rechazo esperado de
+ingestión y no como extracción LLM. Estos resultados describen exclusivamente el parser simulado.
+
+Configuración de identidad, API, definición de métricas, comparación de prompts, límites y
+**procedimiento de smoke real autorizado y con presupuesto**: [docs/M7.md](docs/M7.md).
+Decisiones en [ADR 0010](docs/adr/0010-m7-quality-read-assistant.md).
+Integración sobre M5/M6, conflictos y resultados exactos: [informe M7](docs/M7_INTEGRATION.md).
+
+## Alcance pendiente y próximos hitos
 
 **M5:** autenticación/RBAC, auditoría y observabilidad incorporadas; límites abajo.
 **M6:** OCR local, reportes PDF/Excel, ejecución durable y restauración aislada incorporados.

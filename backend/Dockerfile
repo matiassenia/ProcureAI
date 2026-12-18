@@ -8,8 +8,9 @@ RUN pip install --no-cache-dir .
 COPY alembic.ini ./
 COPY migrations ./migrations
 COPY fixtures ./fixtures
+COPY datasets ./datasets
 COPY scripts ./scripts
-RUN useradd --create-home appuser && mkdir -p /data/documents && chown -R appuser:appuser /data
+RUN useradd --create-home appuser && mkdir -p /data/documents /data/quality && chown -R appuser:appuser /data
 USER appuser
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

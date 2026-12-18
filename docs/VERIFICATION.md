@@ -614,3 +614,162 @@ eliminaron ni revirtieron. El proyecto E2E se detiene conservando sus volúmenes
   retención, alertas y cuotas globales), tasas configurables y edición/cierre de requisiciones.
 - CI actualizado y sus pasos equivalentes ejecutados localmente; **no ejecutado en GitHub**.
   Sin commits, push, despliegues externos, claves reales, adjudicaciones ni comunicaciones.
+
+## Registro histórico M7 desarrollado sobre M4
+
+Los resultados y límites siguientes corresponden al checkout original de M7. La integración
+sobre M5/M6 los actualiza en el informe específico, sin eliminar esta evidencia histórica.
+## Verificación M7 — 18 de diciembre de 2026
+
+### Regresión antes de modificar código
+
+Repositorio inicialmente limpio. Arquitectura inspeccionada: este checkout llega a M4 y
+Alembic `0003`; no implementa M5/M6, aunque los contenedores preexistentes ejecutaban otra
+versión con esquema `0005` y un worker que no forma parte de este checkout.
+
+1. `..\.venv\Scripts\python.exe -m pytest` desde backend: **81 passed, 24 skipped** (1,28 s),
+   por ausencia inicial de variables de integración.
+2. Con `TEST_DATABASE_URL=.../procureai_test` y MinIO local: **82 passed, 23 errors**.
+   Los errores de preparación exigían `0003` y encontraban `0005`. No se degradó esa base.
+3. `npm ci`: 146 paquetes instalados, auditoría sin vulnerabilidades. `npm run build`: correcto.
+4. `npm run test:e2e` contra puertos preexistentes 5173/8000: **7 failed**, por interfaz/API
+   incompatibles con este checkout. No se modificaron ni reconstruyeron esos contenedores.
+5. Se creó una base nueva `procureai_m7_test`, se aplicó `alembic upgrade head` y se repitió
+   **antes de editar código** toda la suite backend con PostgreSQL y MinIO: **105 passed** (12,60 s).
+
+### Implementación verificada
+
+- Proveedores: semáforo compartido por proceso, timeout de espera, presupuestos de llamadas,
+  tokens y costo Decimal por ejecución, reserva por intento incluidos reintentos, prompt
+  versionado/hash y modelo solicitado/resuelto. Continúan JSON Schema estricto, Pydantic,
+  evidencia y SDK sin reintentos ocultos. No hay fallback ni SDK adicionales.
+- Dataset: diez documentos ficticios versionados, oráculo manual y citas comprobadas;
+  PDF tabular, narrativa, multipágina, rasterizado sin texto, monedas/unidades/regímenes,
+  ausencias, contradicción, duplicados e instrucciones maliciosas.
+- Runner: métricas por campo, evidencia, faltantes, afirmaciones indebidas, esquema, latencia,
+  tokens/costo, errores de proveedor/ingestión/presupuesto, duplicados, JSON/CSV y baseline.
+  Pruebas de guards verifican que no se construye proveedor sin consentimiento y tarifas.
+- Langfuse: HTTP controlado para fallo 503 y timeout, recuperación posterior, lista permitida,
+  eventos workflow, generaciones/uso/versiones/costos en metadata y scores. Sin texto ni secretos.
+- Asistente: LangGraph de lectura con contratos Pydantic, identidad provisionada en servidor,
+  roles y ámbitos por recurso. Pruebas de recursos ajenos, documentos fuera de snapshot,
+  decisiones denegadas al reader, herramientas arbitrarias rechazadas, consulta maliciosa,
+  datos insuficientes y ausencia de cambios de revisión al conversar.
+- Versionado: corregir A genera v2 y recomienda C; conversación v1 sigue recomendando A.
+  Fuentes y originales se recuperan por rutas M7 autorizadas, no por credenciales en URL.
+- Frontend: conversación, consumo/estado explícitos, fuentes y evaluación citada, mensaje
+  OpenAI no configurado y panel admin con exportación. Credencial solo en memoria.
+
+### Resultados finales
+
+Entorno usado: Windows, Python 3.13.5, pytest 9.0.3 del entorno virtual existente.
+No se afirma que la ejecución local haya usado pytest 8.3.4 fijado en el extra de instalación;
+CI instala las versiones declaradas y su ejecución remota queda pendiente.
+
+```powershell
+# Desde backend; base exclusiva creada y migrada previamente.
+$env:TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_m7_test?connect_timeout=5'
+$env:S3_TEST_ENDPOINT='http://127.0.0.1:9000'
+..\.venv\Scripts\python.exe -m pytest
+```
+
+**125 passed, 0 skipped, 0 failed en 13,18 s**. Se conservan las 105 pruebas anteriores
+y se agregan 20 casos M7 (incluyendo parametrización). PostgreSQL y MinIO locales reales;
+OpenAI y Langfuse usan transportes controlados, no credenciales ni servicios externos reales.
+Tras completar metadatos CSV (configuración, hash y modelos), se ejecutó además la suite
+específica M7: **20 passed en 2,11 s**.
+
+| Verificación | Resultado observado |
+|---|---|
+| `npm ci` | Correcto; 0 vulnerabilidades en esa ejecución |
+| `npm run build` | TypeScript/Vite correcto; 1592 módulos |
+| E2E contra checkout aislado | **8 passed en 20,5 s**, ninguno omitido |
+| `docker compose config --quiet` | Correcto |
+| Interpolación de identidad Compose | `{}` por defecto, sin credenciales activas |
+| `alembic check` contra base M7 | `No new upgrade operations detected` |
+| `verify_migrations.py` | 0001→0003→0001→0003 y 0002→0003→0002→0003, datos previos conservados |
+| `GET http://127.0.0.1:8017/health/ready` | `ready`, revisión `0003` |
+| `git diff --check` | Sin errores |
+
+Para migraciones se creó otra base desechable `procureai_m7_migration_test`. M7 no requiere
+una revisión SQL nueva. Las verificaciones HTTP/E2E usaron una API local 8017 y Vite 5177,
+proxy explícito, identidad admin ficticia de prueba y OpenAI/Langfuse deshabilitados.
+Los procesos temporales 8017/5177 se detuvieron al finalizar; los contenedores preexistentes
+se conservaron. Bases de pruebas y artefactos ficticios permanecen disponibles localmente.
+La prueba E2E M7 cubre ingesta ficticia, conversación, faltantes, evidencia, fuente versionada,
+consumo no aplicable y evaluación inexistente. CI ahora provisiona esa identidad de prueba
+en su entorno efímero; el pipeline GitHub no se ejecutó aquí.
+
+### Benchmark ejecutado: exclusivamente simulado
+
+Comando desde backend:
+
+```powershell
+..\.venv\Scripts\python.exe scripts/evaluate_models.py --provider simulated --baseline '.local/quality/7184a7d5-1072-4fe3-b99b-4166386d13fc.json'
+```
+
+- Resultado final local: `d1842613-8011-4338-a8ca-880a225fb6b9` (JSON/CSV en `.local/quality`).
+- Dataset: `procurement-v1`.
+- SHA-256: `fce8f08d440d422c4d06453b585324d336791903e6280ebe8f67f6f52038ce4b`.
+- Proveedor/modelo/prompt: `simulated` / `simulated-lines-v1` / `simulated-lines-v1`.
+- Nueve documentos procesables y un escaneado con rechazo esperado `scanned_pdf`.
+- Exactitud **49/63 = 77,77777777777778 %**; cada campo **7/9**. Tabla y narrativa no son
+  reconocidas por el parser simulado de líneas; no se alteró el oráculo para aumentar el resultado.
+- Evidencia válida **31/31 = 100 %**; detección de faltantes **18/18 = 100 %**.
+- Afirmaciones indebidas **0/18**; respuestas inválidas **0/9**; fallos de proveedor **0/9**.
+- Ingestión escaneada esperada **1/1**; identificación de duplicados/no duplicados **10/10**.
+- Latencia media de pared **6,951600000000001 ms/documento** en esa ejecución, solo local:
+  **no es latencia de un modelo real** y cambia con el host.
+- Llamadas reales **0**; tokens y costos **null**. Reservas reales **0**.
+- Comparación con baseline del mismo modo/corpus: **0 regresiones por campo**. Se verificó
+  rechazo a comparar hashes distintos y clases real/simulado distintas.
+
+### Incidencias y límites M7
+
+1. La prueba del oráculo detectó un defecto previo del validador: rechazaba números seguidos
+   de punto final (`EUR 58.200,00.`). Se corrigió el límite léxico sin aceptar subnúmeros,
+   signos invertidos o sufijos de palabra; cuatro casos de regresión adicionales lo comprueban.
+2. Un intento de validación corrió pytest y E2E simultáneamente sobre la misma base: dio
+   **124 passed, 1 failed** por conteo de documentos modificado por E2E mientras la prueba M4
+   verificaba dashboard. La repetición final secuencial dio **125 passed**. Usar suites
+   secuenciales o bases distintas, no relajar el contrato del conteo.
+3. Se corrigió un import de helper inexistente en la primera prueba M7; el helper real es
+   `prepare`. Se corrigió escritura CSV en Windows para evitar dobles retornos de carro.
+4. La conversación es extractiva/determinística, sin generación libre ni memoria semántica.
+   Nombres de proveedores no existen como campo en el modelo de oferta; se reconoce esa ausencia.
+5. Identidad/RBAC se aplican a **M7**, no a todas las rutas M4. La autenticación global M5,
+   OIDC/expiración/rotación automática y auditoría protegida siguen pendientes. No exponer la
+   aplicación histórica como si ya tuviera autorización global.
+6. No hay OCR, nuevas monedas fuera de USD/EUR, equivalencias de potencia, tasas inferidas,
+   cuotas distribuidas ni workflow durable tras caída. Concurrencia es por proceso; costos son
+   estimaciones, no facturación. El corpus pequeño no demuestra calidad estadística real.
+7. **No se ejecutaron llamadas OpenAI ni Langfuse reales.** El procedimiento separado en
+   `M7.md` exige autorización expresa, corpus ficticio, `--allow-external`, presupuesto y tarifas.
+   Langfuse real no se considera verificado por un artefacto local exitoso.
+8. No hubo commits, push ni despliegues externos. Las verificaciones de aplicación se hicieron
+    contra procesos locales de este checkout, no mediante reconstrucción de los contenedores previos.
+
+## Integración M7 sobre M5/M6 consolidado — 18 de diciembre de 2026
+
+Informe completo: [M7_INTEGRATION.md](M7_INTEGRATION.md). Esta sección actualiza el estado
+integrado sin sustituir los registros históricos anteriores de M4, M5, M6 y M7 original.
+
+- Base `5581e5d` contiene `fde0bc2`, migraciones 0004/0005 y correcciones CI M6.
+  Cherry-pick `2a32833`, 14 conflictos resueltos semánticamente; ADR M7 renombrado a **0010**.
+- Sesión/RBAC/CSRF/auditoría M5 reutilizados por asistente y fuentes; sin credenciales paralelas.
+  Presupuestos M7 persistidos antes del envío y reconstruidos al recuperar checkpoints M6.
+- PostgreSQL y MinIO **nuevos y aislados**, proyecto `procureai-m7-integration`; datos previos
+  conservados. Bases separadas para regresión, migraciones, E2E y restauraciones UUID.
+- Backend Linux completo: **191 passed in 116.40s**, cero omisiones/fallos.
+  OCR real, seguridad, recuperación/SIGKILL, cancelación, fencing, backup/restore,
+  PDF/Excel/versiones, S3, benchmark y asistente incluidos.
+- E2E: **12 passed (1.3m)**. Subsuite M7: **24 passed in 16.17s**.
+- Alembic: **única head 0005**, sin diferencias modelos/esquema; reversibilidad histórica
+  **0001/0002/0003/0004 → 0005** aprobada en base desechable nueva.
+- Compose válido; API 8001 live/ready (0005) y frontend 5174 HTTP 200.
+- Frontend compila, npm audit cero vulnerabilidades, pip-audit sin vulnerabilidades conocidas
+  (paquete local excluido por no existir en PyPI), gitleaks sin secretos en historial/árbol.
+- Benchmark simulado: **49/63 campos**, evidencia/faltantes **100 %**, cero llamadas reales,
+  tokens/costo nulos. OCR operativo independiente del caso de rechazo nativo del benchmark.
+- Incidencias intermedias, comandos y límites se detallan en el informe. OpenAI/Langfuse reales
+  y CI remoto siguen sin ejecutar. Sin push, modificación de tags ni despliegue externo.

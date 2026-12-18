@@ -53,7 +53,7 @@ def validate_candidate(payload: dict, document_id: str, offer_id: str, sha256: s
                 if name == "warranty_months" and not re.search(r"\b(?:mes(?:es)?|months?)\b", claim.quote, re.IGNORECASE):
                     raise ValueError("La unidad meses debe ser explícita")
                 parsed = Decimal(value)
-                numbers = [document_number(token) for token in re.findall(r"(?<![\w.,\d+-])[+-]?\d+(?:[.,]\d+)*(?![\w.,])", claim.quote)]
+                numbers = [document_number(token) for token in re.findall(r"(?<![\w.,\d+-])[+-]?\d+(?:[.,]\d+)*(?!\w|[.,]\d)", claim.quote)]
                 if not parsed.is_finite() or parsed not in numbers:
                     raise ValueError("Valor sin evidencia")
                 if name in ("delivery_days", "warranty_months"):

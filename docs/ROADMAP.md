@@ -29,6 +29,7 @@ humanas. Si el entorno bloquea una comprobación, se registra como pendiente.
 | M4 / fase 4 | Dashboard, cargas, revisión y consultas borrador | Usuario revisa campo y evidencia; ningún envío automático |
 | M5 / fase 5 | Autenticación, RBAC, auditoría, Langfuse | Autorización probada; costo, tokens, latencia y errores trazables |
 | M6 / fase 6 | OCR local, ejecución durable, informes y recuperación | PDF/Excel/JSON/TXT versionados, worker recuperable, restore aislado y E2E |
+| M7 | Proveedores acotados, calidad y asistente de procura | Corpus independiente, runner reproducible, consultas autorizadas con fuentes y E2E |
 
 ### Entrega M3
 
@@ -121,3 +122,25 @@ Trabajo futuro explícito: retención/cifrado/firma externa de backups y RPO/RTO
 observabilidad/alertas productivas, antimalware, permisos runtime en destino, tasas configurables,
 edición/cierre de requisiciones y las mejoras de identidad M5 pendientes. No se incorpora broker
 adicional, adjudicación, envío automático, despliegue externo ni credenciales reales.
+
+### Entrega M7
+
+M7 se desarrolló originalmente sobre M4 y se integra sobre M5/M6 consolidados. Se reutilizan
+sesión, CSRF, RBAC y auditoría M5. Las reservas previas a llamadas se persisten en métricas
+y se reconstruyen tras recuperación, conservando checkpoints y fencing M6. ADR 0010.
+
+Implementados: límites por ejecución con reserva antes de cada intento, concurrencia OpenAI
+por proceso, prompt/modelo versionados, corpus ficticio de diez documentos y oráculo manual,
+runner con métricas por campo/evidencia/faltantes/alucinación/estructura/latencia/uso/costo,
+comparación de prompts y JSON/CSV. Langfuse agrega eventos de nodos, generaciones y scores,
+solo con metadatos permitidos y tolerancia a indisponibilidad.
+
+Asistente extractivo/determinístico en LangGraph, consultas tipadas de solo lectura, fuentes
+documentales y versiones autorizadas, reutilización de reglas puras y panel administrativo.
+No hay agente generativo, síntesis libre, escritura, aprobaciones ni envío de comunicaciones.
+La consulta de proveedores reconoce que el esquema no contiene identidad nominal de proveedor.
+
+Verificación local y resultados exactos en `VERIFICATION.md`. El benchmark ejecutado es
+simulado; no se acreditan resultados de OpenAI real. Smoke separado con consentimiento,
+corpus ficticio y presupuesto en `M7.md`. No se ejecutaron llamadas OpenAI/Langfuse reales.
+Pendientes: cuotas distribuidas, OIDC y verificación externa autorizada.
