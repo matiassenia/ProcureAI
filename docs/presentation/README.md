@@ -4,7 +4,7 @@ Caso ficticio Orinoco Energy Solutions · Grabación local con Playwright/Chromi
 
 ## Para compartir
 
-- **[Video MP4 narrado y subtitulado](ProcureAI-v0.8.0-Orinoco.mp4)**: aproximadamente 4:02,
+- **[Video MP4 narrado y subtitulado](https://github.com/matiassenia/ProcureAI/releases/download/v0.8.0/ProcureAI-v0.8.0-Orinoco.mp4)**: aproximadamente 4:02,
   1600 × 1128, 25 fps, H.264/AAC. La UI ocupa 1600 × 1000 y una banda inferior reservada
   contiene subtítulos en español, sin tapar controles.
 - [Subtítulos SRT en español](ProcureAI-v0.8.0-Orinoco.es.srt),
@@ -17,7 +17,8 @@ Caso ficticio Orinoco Energy Solutions · Grabación local con Playwright/Chromi
 
 La voz es **Microsoft Sabina Desktop, es-MX**, sintetizada íntegramente en Windows local.
 Los subtítulos transcriben la narración; se temporizan por bloques dentro de cada escena.
-No hay música ni servicio de voz externo. El video no fue publicado.
+No hay música ni servicio de voz externo. El video está publicado como asset de la release
+v0.8.0; el MP4 local se conserva en `.gitignore`.
 
 ## Qué muestra
 

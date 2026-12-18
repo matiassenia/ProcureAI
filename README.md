@@ -7,7 +7,7 @@ Convierte documentos en una comparación trazable y conserva la evidencia que re
 dato. La recomendación se somete a una persona: no hay adjudicación ni envío automático.
 
 **[Guía para evaluadores](docs/EVALUATOR.md)** ·
-**[Video narrado · 4 min](docs/presentation/ProcureAI-v0.8.0-Orinoco.mp4)** ·
+**[Video narrado · 4 min](https://github.com/matiassenia/ProcureAI/releases/download/v0.8.0/ProcureAI-v0.8.0-Orinoco.mp4)** ·
 **[Entregables y verificación](docs/RELEASE_v0.8.0.md)**
 
 ## El problema empresarial
@@ -153,11 +153,12 @@ El soporte verificado de navegador es Chromium; no hay certificación WCAG exhau
 | Seguridad, costos y límites | [Documento](docs/SECURITY_AND_COSTS.md) | — |
 | Trazabilidad Orinoco | [Matriz](docs/REQUIREMENTS_TRACEABILITY.md) | — |
 
-[Video MP4 narrado y subtitulado](docs/presentation/ProcureAI-v0.8.0-Orinoco.mp4) ·
+[Video MP4 narrado y subtitulado](https://github.com/matiassenia/ProcureAI/releases/download/v0.8.0/ProcureAI-v0.8.0-Orinoco.mp4) ·
 [Subtítulos SRT](docs/presentation/ProcureAI-v0.8.0-Orinoco.es.srt) ·
 [Guion y reproducción](docs/presentation/README.md) ·
 [Arquitectura detallada](docs/ARCHITECTURE.md) · [Backup/restore](docs/BACKUP_RESTORE.md) ·
 [CI](docs/CI.md) · [Alcance original y ampliado](docs/ROADMAP.md).
 
 v0.8.0 identifica esta edición de documentación/presentación; los metadatos de paquetes
-preexistentes siguen en 0.7.0. No se creó tag, no hubo push, publicación de video ni despliegue externo.
+preexistentes siguen en 0.7.0. El video está publicado como asset de la release v0.8.0;
+el MP4 local se conserva en `.gitignore`. No se acredita despliegue externo de la aplicación.

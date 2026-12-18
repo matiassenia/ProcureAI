@@ -14,7 +14,7 @@ El recorrido se inicia por el nombre del **proceso de compra**, sin copiar UUID.
 3. Como evaluador, compruebe **Revisión humana → Decisión y reportes**.
 4. Despliegue **Preguntar al asistente sobre este proceso** y consulte los faltantes.
 
-Puede comenzar por el [video narrado de cuatro minutos](presentation/ProcureAI-v0.8.0-Orinoco.mp4)
+Puede comenzar por el [video narrado de cuatro minutos](https://github.com/matiassenia/ProcureAI/releases/download/v0.8.0/ProcureAI-v0.8.0-Orinoco.mp4)
 o por esta [guía en PDF](pdf/EVALUATOR-v0.8.0.pdf).
 
 ![Proceso de compra Orinoco: requisitos y etapas](presentation/screenshots/02-requisitos.png)

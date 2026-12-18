@@ -15,7 +15,7 @@ al trabajo preexistente; no se eliminaron ni se atribuyen a esta edición editor
 | Manual técnico | [Markdown](TECHNICAL_MANUAL.md) · [PDF](pdf/TECHNICAL_MANUAL-v0.8.0.pdf) |
 | Seguridad, manejo de errores, costos y límites | [SECURITY_AND_COSTS](SECURITY_AND_COSTS.md) |
 | Requisitos Orinoco y evidencia | [REQUIREMENTS_TRACEABILITY](REQUIREMENTS_TRACEABILITY.md) |
-| Video de recorrido completo | [MP4 narrado y subtitulado](presentation/ProcureAI-v0.8.0-Orinoco.mp4) |
+| Video de recorrido completo | [MP4 narrado y subtitulado](https://github.com/matiassenia/ProcureAI/releases/download/v0.8.0/ProcureAI-v0.8.0-Orinoco.mp4) |
 | Subtítulos y guion | [SRT](presentation/ProcureAI-v0.8.0-Orinoco.es.srt) · [Transcripción](presentation/SCRIPT.es.md) |
 | Capturas reales | Diez PNG en `docs/presentation/screenshots/`; [contacto del video](presentation/video-contact-sheet.jpg) |
 | Reportes ficticios descargados | [PDF](presentation/Orinoco-reporte.pdf) · [Excel](presentation/Orinoco-reporte.xlsx) · [JSON](presentation/Orinoco-reporte.json) · [TXT](presentation/Orinoco-reporte.txt) |
@@ -89,16 +89,16 @@ Credenciales exclusivamente locales en `.demo/procureai-video/credentials.json`.
 
 La captura autentica por API sin pantallas de contraseña; no guarda trazas ni estados de sesión
 en el material público. Se excluyen `.demo/`, `.local/`, volúmenes y temporales de cualquier
-entrega. El corpus/reportes son ficticios. No se publicó el video, no hubo push ni despliegue externo.
+entrega. El corpus/reportes son ficticios. El video está publicado como asset de la release
+v0.8.0; el MP4 local se conserva en `.gitignore`. No se acredita despliegue externo de la aplicación.
 
 ## Límites y trabajo futuro
 
-La edición de material es v0.8.0; los paquetes preexistentes conservan versión 0.7.0 y no se
-creó tag Git. OpenAI/Langfuse reales requieren autorización/presupuesto y siguen pendientes.
+La edición de material y la release del video son v0.8.0; los paquetes preexistentes conservan
+versión 0.7.0. OpenAI/Langfuse reales requieren autorización/presupuesto y siguen pendientes.
 No se midió ahorro de negocio ni usabilidad con usuarios nuevos. Se conserva organización
 única, comparación USD, sin tasas nuevas configurables, edición/cierre, adjudicación ni envío.
 No se certifica producción ni auditoría WCAG completa. El MP4 es evidencia de una demo simulada.
 
-Antes de crear un release Git o publicar, corresponde la revisión del responsable; esa acción
-no forma parte de este encargo. Los archivos listos para compartir están enumerados arriba y
-en el manifiesto SHA-256, sin incluir los secretos del host.
+Los archivos listos para compartir están enumerados arriba y en el manifiesto SHA-256,
+sin incluir los secretos del host. El enlace público del MP4 apunta al asset de la release existente.
