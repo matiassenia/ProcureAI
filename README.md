@@ -220,6 +220,9 @@ SQL para evitar esperas de resolución/conexión IPv6 de `localhost`.
 
 ## Pruebas
 
+Diagnóstico del registro de PostgreSQL, condiciones de arranque de GitHub Actions y
+configuración opcional de Secrets: [docs/CI.md](docs/CI.md).
+
 Backend sin integración (desde `backend`, entorno virtual activo):
 
 ```sh

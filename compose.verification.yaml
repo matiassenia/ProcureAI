@@ -1,5 +1,6 @@
 # E2E aislados: combinar con compose.yaml y un nombre de proyecto NUEVO por ejecución.
 # Reutiliza imágenes locales; volúmenes propios, sin modificar ni limpiar desarrollo.
+# PostgreSQL hereda docker.io/library/postgres:17.5-alpine de compose.yaml.
 services:
   postgres:
     ports: !override ["127.0.0.1:5434:5432"]
