@@ -1,0 +1,86 @@
+# Standalone: nunca combinar con compose.yaml. Credenciales: .demo/demo.env generado localmente.
+name: procureai-demo
+x-app: &app
+  build: ./backend
+  environment: &environment
+    DATABASE_URL: postgresql+psycopg://procureai_demo:${DEMO_DB_PASSWORD:?Ejecute el script de inicio}@postgres:5432/procureai_demo?connect_timeout=5
+    DEMO_DELIVERY_ENABLED: "true"
+    DEMO_FIXTURES_ENABLED: "true"
+    ENVIRONMENT: development
+    SESSION_COOKIE_SECURE: "false"
+    CORS_ORIGINS: '["http://127.0.0.1:${DEMO_PORT:-5180}"]'
+    STORAGE_BACKEND: local
+    LOCAL_STORAGE_PATH: /data/documents
+    QUALITY_RESULTS_PATH: /data/quality
+    ASYNC_PROCESSING: "true"
+    OPENAI_API_KEY: ""
+    LANGFUSE_ENABLED: "false"
+    OTEL_ENABLED: "false"
+    LLM_MAX_CALLS_PER_ANALYSIS: "0"
+  networks: [private]
+services:
+  postgres:
+    image: docker.io/library/postgres:17.5-alpine
+    environment:
+      POSTGRES_DB: procureai_demo
+      POSTGRES_USER: procureai_demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Ejecute el script de inicio}
+    volumes: [database:/var/lib/postgresql/data]
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U procureai_demo -d procureai_demo']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+  migrate:
+    <<: *app
+    command: [alembic, upgrade, head]
+    depends_on:
+      postgres: {condition: service_healthy}
+  seed:
+    <<: *app
+    command: [python, -m, app.demo_seed]
+    volumes: [documents:/data/documents, credentials:/data/demo]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  api:
+    <<: *app
+    volumes: [documents:/data/documents, quality:/data/quality]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+    healthcheck:
+      test: [CMD, python, -c, "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+  worker:
+    <<: *app
+    command: [python, -m, app.worker]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    volumes: [documents:/data/documents]
+    depends_on:
+      seed: {condition: service_completed_successfully}
+  frontend:
+    build: ./frontend
+    ports: ["127.0.0.1:${DEMO_PORT:-5180}:80"]
+    # Docker necesita una red no interna para materializar la publicación al host.
+    networks: [private, ingress]
+    depends_on:
+      api: {condition: service_healthy}
+    healthcheck:
+      test: [CMD, wget, -q, --spider, http://127.0.0.1/]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+networks:
+  private:
+    internal: true
+  ingress:
+    driver: bridge
+volumes:
+  database:
+  documents:
+  credentials:
+  quality:

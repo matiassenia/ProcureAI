@@ -20,33 +20,34 @@ async function createAnalysis(page: Page) {
 
 test("M4: requisición, carga vinculada, dashboard y navegación responsive", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "Dashboard", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Inicio", exact: true })).toBeVisible();
   const metrics = await (await page.request.get("/api/v1/dashboard")).json();
   await expect(page.getByRole("region", { name: "Indicadores reales" })).toContainText(String(metrics.requisitions));
-  await page.getByRole("link", { name: "Requisiciones", exact: true }).click();
+  await page.getByRole("link", { name: "Procesos de compra", exact: true }).click();
+  await page.getByText("Crear un proceso de compra", { exact: true }).click();
   const title = `Compra E2E ${randomUUID()}`;
   await page.getByLabel("Título", { exact: true }).fill(title);
   await page.getByLabel("Descripción", { exact: true }).fill("Generador para prueba local trazable");
   await page.getByLabel("Potencia mínima").fill("1200");
   await page.getByRole("button", { name: "Crear requisición" }).click();
-  await page.getByLabel("Buscar requisiciones").fill(title);
-  await page.getByText(`${title} · Abierta`).click();
-  await page.getByRole("button", { name: "Cargar ofertas para esta requisición" }).click();
-  await expect(page.getByLabel("Requisición para el análisis")).not.toHaveValue("");
+  await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Continuar a cotizaciones", exact: true }).click();
   await page.getByLabel("Documentos PDF o TXT").setInputFiles(resolve("../backend/fixtures/pdf/A.pdf"));
   await page.getByRole("button", { name: "Cargar documentos", exact: true }).click();
   await expect(page.getByRole("list", { name: "Documentos cargados" }).getByRole("listitem")).toHaveCount(1);
   await page.getByRole("button", { name: "Analizar documentos cargados" }).click();
   await page.getByRole("button", { name: "Abrir revisión persistida" }).click();
-  await expect(page.getByText("Requisito manual de requisición. Sin tasas de cambio ficticias.")).toBeVisible();
-  for (const label of ["Evaluaciones", "Historial de decisiones", "Reportes y consultas", "Dashboard"]) {
+  await page.getByRole("button", { name: "Comparar ofertas", exact: true }).click();
+  await expect(page.getByText("Requisito de requisición. Sin tasas de cambio ficticias.")).toBeVisible();
+  for (const label of ["Análisis anteriores", "Historial de decisiones", "Reportes y consultas", "Inicio"]) {
+    if (!await page.getByRole("link", { name: label, exact: true }).isVisible()) await page.getByText("Herramientas y archivo", { exact: true }).click();
     await page.getByRole("link", { name: label, exact: true }).click();
     await expect(page.getByRole("heading", { name: label, exact: true })).toBeVisible();
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.getByRole("button", { name: "Abrir navegación" }).click();
-  await page.getByRole("link", { name: "Requisiciones", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Requisiciones", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Procesos de compra", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Procesos de compra", exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBeTruthy();
 });
 
@@ -127,7 +128,7 @@ test("M4: confirmación documental, validación y recuperación de errores HTTP"
   await expect(page.getByRole("heading", { name: "Evaluación v2", exact: true })).toBeVisible();
   await expect(page.getByRole("table", { name: "Valores originales y actuales" })).toContainText("Confirmado");
   await page.route("**/api/v1/dashboard", route => route.fulfill({ status: 503, json: { detail: "Base temporalmente no disponible" } }));
-  await page.getByRole("link", { name: "Dashboard", exact: true }).click();
+  await page.getByRole("link", { name: "Inicio", exact: true }).click();
   await expect(page.getByRole("alert")).toContainText("HTTP 503");
   await page.unroute("**/api/v1/dashboard");
   await page.getByRole("button", { name: "Reintentar", exact: true }).click();

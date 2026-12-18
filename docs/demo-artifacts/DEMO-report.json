@@ -1,0 +1,857 @@
+{
+  "run_id": "07000000-0000-4000-8000-000000000002",
+  "mode": "simulated",
+  "title": "Reporte comparativo de ofertas — pendiente de revisión humana",
+  "comparison": {
+    "mode": "simulated",
+    "offers": [
+      {
+        "id": "A",
+        "unit": {
+          "value": "kW",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1200 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        },
+        "power": {
+          "value": "1200",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1200 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        },
+        "price": {
+          "value": "185000",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: USD 185000",
+            "origin": "document",
+            "location": {
+              "char_end": 58,
+              "char_start": 40,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        },
+        "rating": {
+          "value": "COP",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1200 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        },
+        "currency": {
+          "value": "USD",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: USD 185000",
+            "origin": "document",
+            "location": {
+              "char_end": 58,
+              "char_start": 40,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        },
+        "document_id": "b88ae5c5933b4aacad8b684e900b54de",
+        "delivery_days": {
+          "value": 21,
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Entrega: 21 días",
+            "origin": "document",
+            "location": {
+              "char_end": 75,
+              "char_start": 59,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        },
+        "document_sha256": "93c2645a25e7a80cadab256f6dbcf2feb8e8f205b38e5c6d9eb41355b792fa00",
+        "warranty_months": {
+          "value": 12,
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Garantía: 12 meses",
+            "origin": "document",
+            "location": {
+              "char_end": 94,
+              "char_start": 76,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "b88ae5c5933b4aacad8b684e900b54de"
+          }
+        }
+      },
+      {
+        "id": "B",
+        "unit": {
+          "value": "kVA",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1500 kVA PRP",
+            "origin": "document",
+            "location": {
+              "char_end": 40,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2"
+          }
+        },
+        "power": {
+          "value": "1500",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1500 kVA PRP",
+            "origin": "document",
+            "location": {
+              "char_end": 40,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2"
+          }
+        },
+        "price": {
+          "value": "160000",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: USD 160000",
+            "origin": "document",
+            "location": {
+              "char_end": 59,
+              "char_start": 41,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2"
+          }
+        },
+        "rating": {
+          "value": "PRP",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1500 kVA PRP",
+            "origin": "document",
+            "location": {
+              "char_end": 40,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2"
+          }
+        },
+        "currency": {
+          "value": "USD",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: USD 160000",
+            "origin": "document",
+            "location": {
+              "char_end": 59,
+              "char_start": 41,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2"
+          }
+        },
+        "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2",
+        "delivery_days": {
+          "value": 14,
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Entrega: 14 días",
+            "origin": "document",
+            "location": {
+              "char_end": 76,
+              "char_start": 60,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "bb044d67181d4d69b0dfbaf08dcd48a2"
+          }
+        },
+        "document_sha256": "140af23cdd18a020be3434195b3ef6322241c3e2de195c502fe7f7b3fcc74d47",
+        "warranty_months": null
+      },
+      {
+        "id": "C",
+        "unit": {
+          "value": "kW",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1250 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "d2e74a3416824217acbf9ddc712b39f5"
+          }
+        },
+        "power": {
+          "value": "1250",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1250 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "d2e74a3416824217acbf9ddc712b39f5"
+          }
+        },
+        "price": {
+          "value": "170000",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: EUR 170000",
+            "origin": "document",
+            "location": {
+              "char_end": 58,
+              "char_start": 40,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "d2e74a3416824217acbf9ddc712b39f5"
+          }
+        },
+        "rating": {
+          "value": "COP",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1250 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "d2e74a3416824217acbf9ddc712b39f5"
+          }
+        },
+        "currency": {
+          "value": "EUR",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: EUR 170000",
+            "origin": "document",
+            "location": {
+              "char_end": 58,
+              "char_start": 40,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "d2e74a3416824217acbf9ddc712b39f5"
+          }
+        },
+        "document_id": "d2e74a3416824217acbf9ddc712b39f5",
+        "delivery_days": {
+          "value": 35,
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Entrega: 35 días",
+            "origin": "document",
+            "location": {
+              "char_end": 75,
+              "char_start": 59,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ]
+              ]
+            },
+            "document_id": "d2e74a3416824217acbf9ddc712b39f5"
+          }
+        },
+        "document_sha256": "be1195e55de83286a858b606abe870d6d7aee16083788c6c12f8efdca583e5cf",
+        "warranty_months": null
+      },
+      {
+        "id": "A2",
+        "unit": {
+          "value": "kW",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1200 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        },
+        "power": {
+          "value": "1200",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1200 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        },
+        "price": {
+          "value": "185000",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: USD 185000",
+            "origin": "document",
+            "location": {
+              "char_end": 58,
+              "char_start": 40,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        },
+        "rating": {
+          "value": "COP",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Potencia: 1200 kW COP",
+            "origin": "document",
+            "location": {
+              "char_end": 39,
+              "char_start": 18,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        },
+        "currency": {
+          "value": "USD",
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Precio: USD 185000",
+            "origin": "document",
+            "location": {
+              "char_end": 58,
+              "char_start": 40,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        },
+        "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704",
+        "delivery_days": {
+          "value": 21,
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Entrega: 21 días",
+            "origin": "document",
+            "location": {
+              "char_end": 75,
+              "char_start": 59,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        },
+        "document_sha256": "93c2645a25e7a80cadab256f6dbcf2feb8e8f205b38e5c6d9eb41355b792fa00",
+        "warranty_months": {
+          "value": 12,
+          "origin": "extracted",
+          "source": {
+            "page": 1,
+            "quote": "Garantía: 12 meses",
+            "origin": "document",
+            "location": {
+              "char_end": 94,
+              "char_start": 76,
+              "bounding_boxes": [
+                [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ]
+              ]
+            },
+            "document_id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704"
+          }
+        }
+      }
+    ],
+    "documents": [
+      {
+        "id": "b88ae5c5933b4aacad8b684e900b54de",
+        "pages": [
+          {
+            "text": "Oferta ficticia A\nPotencia: 1200 kW COP\nPrecio: USD 185000\nEntrega: 21 días\nGarantía: 12 meses",
+            "blocks": [
+              {
+                "bbox": [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ],
+                "text": "Oferta ficticia A\nPotencia: 1200 kW COP\nPrecio: USD 185000\nEntrega: 21 días\nGarantía: 12 meses\n",
+                "origin": "native",
+                "confidence": null
+              }
+            ],
+            "number": 1,
+            "origin": "native",
+            "complete": true,
+            "confidence": null,
+            "quality_warnings": []
+          }
+        ],
+        "sha256": "93c2645a25e7a80cadab256f6dbcf2feb8e8f205b38e5c6d9eb41355b792fa00",
+        "error_code": null,
+        "size_bytes": 1024,
+        "text_status": "processed",
+        "content_type": "application/pdf",
+        "original_name": "A.pdf",
+        "storage_backend": "local"
+      },
+      {
+        "id": "bb044d67181d4d69b0dfbaf08dcd48a2",
+        "pages": [
+          {
+            "text": "Oferta ficticia B\nPotencia: 1500 kVA PRP\nPrecio: USD 160000\nEntrega: 14 días",
+            "blocks": [
+              {
+                "bbox": [
+                  72,
+                  59.099998474121094,
+                  205.40396118164062,
+                  125.05192565917969
+                ],
+                "text": "Oferta ficticia B\nPotencia: 1500 kVA PRP\nPrecio: USD 160000\nEntrega: 14 días\n",
+                "origin": "native",
+                "confidence": null
+              }
+            ],
+            "number": 1,
+            "origin": "native",
+            "complete": true,
+            "confidence": null,
+            "quality_warnings": []
+          }
+        ],
+        "sha256": "140af23cdd18a020be3434195b3ef6322241c3e2de195c502fe7f7b3fcc74d47",
+        "error_code": null,
+        "size_bytes": 1005,
+        "text_status": "processed",
+        "content_type": "application/pdf",
+        "original_name": "B.pdf",
+        "storage_backend": "local"
+      },
+      {
+        "id": "d2e74a3416824217acbf9ddc712b39f5",
+        "pages": [
+          {
+            "text": "Oferta ficticia C\nPotencia: 1250 kW COP\nPrecio: EUR 170000\nEntrega: 35 días",
+            "blocks": [
+              {
+                "bbox": [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  125.05192565917969
+                ],
+                "text": "Oferta ficticia C\nPotencia: 1250 kW COP\nPrecio: EUR 170000\nEntrega: 35 días\n",
+                "origin": "native",
+                "confidence": null
+              }
+            ],
+            "number": 1,
+            "origin": "native",
+            "complete": true,
+            "confidence": null,
+            "quality_warnings": []
+          }
+        ],
+        "sha256": "be1195e55de83286a858b606abe870d6d7aee16083788c6c12f8efdca583e5cf",
+        "error_code": null,
+        "size_bytes": 1005,
+        "text_status": "processed",
+        "content_type": "application/pdf",
+        "original_name": "C.pdf",
+        "storage_backend": "local"
+      },
+      {
+        "id": "a9f1f60e6bd34f4ea83ce4b3cc5b3704",
+        "pages": [
+          {
+            "text": "Oferta ficticia A\nPotencia: 1200 kW COP\nPrecio: USD 185000\nEntrega: 21 días\nGarantía: 12 meses",
+            "blocks": [
+              {
+                "bbox": [
+                  72,
+                  59.099998474121094,
+                  202.05596923828125,
+                  141.53990173339844
+                ],
+                "text": "Oferta ficticia A\nPotencia: 1200 kW COP\nPrecio: USD 185000\nEntrega: 21 días\nGarantía: 12 meses\n",
+                "origin": "native",
+                "confidence": null
+              }
+            ],
+            "number": 1,
+            "origin": "native",
+            "complete": true,
+            "confidence": null,
+            "quality_warnings": []
+          }
+        ],
+        "sha256": "93c2645a25e7a80cadab256f6dbcf2feb8e8f205b38e5c6d9eb41355b792fa00",
+        "error_code": null,
+        "size_bytes": 1024,
+        "text_status": "processed",
+        "content_type": "application/pdf",
+        "original_name": "A2.pdf",
+        "storage_backend": "local"
+      }
+    ],
+    "evaluation": {
+      "ranking": [
+        "A",
+        "C"
+      ],
+      "results": [
+        {
+          "reasons": [
+            "Cumple potencia mínima, unidad y régimen explícitos."
+          ],
+          "offer_id": "A",
+          "comparable": true,
+          "duplicate_of": null,
+          "missing_fields": [],
+          "technical_status": "eligible",
+          "normalized_price_usd": "185000.00"
+        },
+        {
+          "reasons": [
+            "Cumple potencia mínima, unidad y régimen explícitos.",
+            "Duplicado exacto de A; excluido de la comparación."
+          ],
+          "offer_id": "A2",
+          "comparable": false,
+          "duplicate_of": "A",
+          "missing_fields": [],
+          "technical_status": "eligible",
+          "normalized_price_usd": "185000.00"
+        },
+        {
+          "reasons": [
+            "Dato no indicado: garantía.",
+            "Unidad o régimen distintos: no se asume equivalencia entre kW/kVA ni COP/PRP."
+          ],
+          "offer_id": "B",
+          "comparable": false,
+          "duplicate_of": null,
+          "missing_fields": [
+            "warranty_months"
+          ],
+          "technical_status": "clarification_required",
+          "normalized_price_usd": "160000.00"
+        },
+        {
+          "reasons": [
+            "Dato no indicado: garantía.",
+            "Cumple potencia mínima, unidad y régimen explícitos."
+          ],
+          "offer_id": "C",
+          "comparable": true,
+          "duplicate_of": null,
+          "missing_fields": [
+            "warranty_months"
+          ],
+          "technical_status": "eligible",
+          "normalized_price_usd": "187000.00"
+        }
+      ],
+      "rules_version": "1.0.0",
+      "recommended_offer_id": "A",
+      "human_review_required": true
+    },
+    "requirement": {
+      "unit": "kW",
+      "rating": "COP",
+      "source": {
+        "page": 1,
+        "quote": "Requisito: al menos 1200 kW COP.",
+        "origin": "document",
+        "location": null,
+        "document_id": "scenario.txt"
+      },
+      "minimum_power": "1200"
+    },
+    "exchange_rates": [
+      {
+        "source": {
+          "page": 1,
+          "quote": "Tipo de cambio ficticio: 1 EUR = 1.10 USD.",
+          "origin": "document",
+          "location": null,
+          "document_id": "scenario.txt"
+        },
+        "currency": "EUR",
+        "usd_per_unit": "1.10"
+      }
+    ]
+  },
+  "rules_version": "1.0.0",
+  "evaluation_version": 1,
+  "created_at_revision": 0,
+  "commercial_advantages": [
+    "A cuesta USD 185000.00, menos que C (USD 187000.00).",
+    "A entrega en 21 días, menos que C (35 días)."
+  ],
+  "human_review_required": true,
+  "recommendation_reason": "Se recomienda revisar A: tiene el menor precio USD entre las ofertas técnicamente elegibles, con moneda comparable y no duplicadas. En empate se utiliza el plazo declarado. La recomendación no es una adjudicación.",
+  "is_current": true,
+  "current_review_state": "reviewed",
+  "current_review_revision": 1,
+  "generation": {
+    "run_id": "07000000-0000-4000-8000-000000000002",
+    "generated_at": "2026-12-18T14:06:08.569289+00:00",
+    "requisition": "07000000-0000-4000-8000-000000000001 · DEMO · Generador industrial de al menos 1.200 kW COP",
+    "review_state": "reviewed",
+    "decisions": [
+      {
+        "created_at": "2026-12-18T14:06:08.014683+00:00",
+        "evaluation_version": 1,
+        "revision": 1,
+        "actor": "4a468710-a9bb-4fcd-b3f0-ffd9c6a9d0b7",
+        "kind": "decision",
+        "state": "reviewed",
+        "reason": "DEMO: evidencia y comparación revisadas; B y C pendientes de aclaración, sin envío.",
+        "changes": {
+          "recommended_offer_id": "A"
+        }
+      }
+    ]
+  }
+}

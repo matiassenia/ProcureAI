@@ -1,0 +1,13 @@
+{
+    admin off
+}
+
+{$DEMO_HOST} {
+    header Strict-Transport-Security "max-age=31536000"
+    basic_auth {
+        {$DEMO_ACCESS_USER} {$DEMO_ACCESS_HASH}
+    }
+    @internal path /api/v1/admin/* /api/v1/ai/quality* /health/* /docs /redoc /openapi.json /metrics /metrics/*
+    respond @internal 404
+    reverse_proxy frontend:80
+}

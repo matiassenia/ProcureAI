@@ -1,0 +1,130 @@
+Evaluación v1 · Actual
+Reporte comparativo de ofertas — pendiente de revisión humana
+Modo de extracción: simulated
+Requisito: al menos 1200 kW COP
+Fuente del requisito: scenario.txt: Requisito: al menos 1200 kW COP.
+Se recomienda revisar A: tiene el menor precio USD entre las ofertas técnicamente elegibles, con moneda comparable y no duplicadas. En empate se utiliza el plazo declarado. La recomendación no es una adjudicación.
+A cuesta USD 185000.00, menos que C (USD 187000.00).
+A entrega en 21 días, menos que C (35 días).
+
+TIPOS DE CAMBIO EXPLÍCITOS
+1 EUR = 1.10 USD; fuente scenario.txt, pág. 1: Tipo de cambio ficticio: 1 EUR = 1.10 USD.
+USD es la moneda base (factor 1).
+
+OFERTA A — A.pdf
+SHA-256: 93c2645a25e7a80cadab256f6dbcf2feb8e8f205b38e5c6d9eb41355b792fa00
+Elegibilidad: Cumple
+Precio normalizado USD: 185000.00
+Duplicado de: No detectado
+Incluida en comparación: Sí
+- Cumple potencia mínima, unidad y régimen explícitos.
+  Procedencia: extracted
+potencia: 1200; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Potencia: 1200 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+unidad: kW; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Potencia: 1200 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+régimen: COP; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Potencia: 1200 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+precio: 185000; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Precio: USD 185000
+  Ubicación: caracteres 40:58; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+moneda: USD; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Precio: USD 185000
+  Ubicación: caracteres 40:58; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+plazo de entrega: 21; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Entrega: 21 días
+  Ubicación: caracteres 59:75; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+garantía: 12; 87e31bc4b55d4fd3a4cce3a0bb363b04, pág. 1; cita: Garantía: 12 meses
+  Ubicación: caracteres 76:94; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+
+OFERTA A2 — A2.pdf
+SHA-256: 93c2645a25e7a80cadab256f6dbcf2feb8e8f205b38e5c6d9eb41355b792fa00
+Elegibilidad: Cumple
+Precio normalizado USD: 185000.00
+Duplicado de: A
+Incluida en comparación: No
+- Cumple potencia mínima, unidad y régimen explícitos.
+- Duplicado exacto de A; excluido de la comparación.
+  Procedencia: extracted
+potencia: 1200; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Potencia: 1200 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+unidad: kW; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Potencia: 1200 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+régimen: COP; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Potencia: 1200 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+precio: 185000; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Precio: USD 185000
+  Ubicación: caracteres 40:58; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+moneda: USD; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Precio: USD 185000
+  Ubicación: caracteres 40:58; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+plazo de entrega: 21; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Entrega: 21 días
+  Ubicación: caracteres 59:75; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+  Procedencia: extracted
+garantía: 12; 25a83bf8fce94e63bab88ecd3bd67dd8, pág. 1; cita: Garantía: 12 meses
+  Ubicación: caracteres 76:94; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 141.53990173339844),)
+
+OFERTA B — B.pdf
+SHA-256: 140af23cdd18a020be3434195b3ef6322241c3e2de195c502fe7f7b3fcc74d47
+Elegibilidad: Requiere aclaración
+Precio normalizado USD: 160000.00
+Duplicado de: No detectado
+Incluida en comparación: No
+- Dato no indicado: garantía.
+- Unidad o régimen distintos: no se asume equivalencia entre kW/kVA ni COP/PRP.
+  Procedencia: extracted
+potencia: 1500; a9cdb841eb4b4f9fb839d3be9d8495c9, pág. 1; cita: Potencia: 1500 kVA PRP
+  Ubicación: caracteres 18:40; cajas PDF ((72.0, 59.099998474121094, 205.40396118164062, 125.05192565917969),)
+  Procedencia: extracted
+unidad: kVA; a9cdb841eb4b4f9fb839d3be9d8495c9, pág. 1; cita: Potencia: 1500 kVA PRP
+  Ubicación: caracteres 18:40; cajas PDF ((72.0, 59.099998474121094, 205.40396118164062, 125.05192565917969),)
+  Procedencia: extracted
+régimen: PRP; a9cdb841eb4b4f9fb839d3be9d8495c9, pág. 1; cita: Potencia: 1500 kVA PRP
+  Ubicación: caracteres 18:40; cajas PDF ((72.0, 59.099998474121094, 205.40396118164062, 125.05192565917969),)
+  Procedencia: extracted
+precio: 160000; a9cdb841eb4b4f9fb839d3be9d8495c9, pág. 1; cita: Precio: USD 160000
+  Ubicación: caracteres 41:59; cajas PDF ((72.0, 59.099998474121094, 205.40396118164062, 125.05192565917969),)
+  Procedencia: extracted
+moneda: USD; a9cdb841eb4b4f9fb839d3be9d8495c9, pág. 1; cita: Precio: USD 160000
+  Ubicación: caracteres 41:59; cajas PDF ((72.0, 59.099998474121094, 205.40396118164062, 125.05192565917969),)
+  Procedencia: extracted
+plazo de entrega: 14; a9cdb841eb4b4f9fb839d3be9d8495c9, pág. 1; cita: Entrega: 14 días
+  Ubicación: caracteres 60:76; cajas PDF ((72.0, 59.099998474121094, 205.40396118164062, 125.05192565917969),)
+garantía: No indicado
+
+OFERTA C — C.pdf
+SHA-256: be1195e55de83286a858b606abe870d6d7aee16083788c6c12f8efdca583e5cf
+Elegibilidad: Cumple
+Precio normalizado USD: 187000.00
+Duplicado de: No detectado
+Incluida en comparación: Sí
+- Dato no indicado: garantía.
+- Cumple potencia mínima, unidad y régimen explícitos.
+  Procedencia: extracted
+potencia: 1250; b35036dcc12c4132b31c399c3170b87e, pág. 1; cita: Potencia: 1250 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 125.05192565917969),)
+  Procedencia: extracted
+unidad: kW; b35036dcc12c4132b31c399c3170b87e, pág. 1; cita: Potencia: 1250 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 125.05192565917969),)
+  Procedencia: extracted
+régimen: COP; b35036dcc12c4132b31c399c3170b87e, pág. 1; cita: Potencia: 1250 kW COP
+  Ubicación: caracteres 18:39; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 125.05192565917969),)
+  Procedencia: extracted
+precio: 170000; b35036dcc12c4132b31c399c3170b87e, pág. 1; cita: Precio: EUR 170000
+  Ubicación: caracteres 40:58; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 125.05192565917969),)
+  Procedencia: extracted
+moneda: EUR; b35036dcc12c4132b31c399c3170b87e, pág. 1; cita: Precio: EUR 170000
+  Ubicación: caracteres 40:58; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 125.05192565917969),)
+  Procedencia: extracted
+plazo de entrega: 35; b35036dcc12c4132b31c399c3170b87e, pág. 1; cita: Entrega: 35 días
+  Ubicación: caracteres 59:75; cajas PDF ((72.0, 59.099998474121094, 202.05596923828125, 125.05192565917969),)
+garantía: No indicado
+
+Orden por precio/plazo: A → C
+Ninguna adjudicación ni comunicación enviada. Revisión humana obligatoria.

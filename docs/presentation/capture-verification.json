@@ -1,0 +1,79 @@
+{
+  "version": "0.8.0",
+  "verified_at": "2026-12-18T15:44:13.328Z",
+  "project": "procureai-video",
+  "base_url": "http://127.0.0.1:5182",
+  "provider": "simulated",
+  "real_calls": 0,
+  "ranking": [
+    "A",
+    "C"
+  ],
+  "review_state": "recommendation_approved",
+  "revision": 2,
+  "original_hashes_verified": 4,
+  "drafts_not_sent": true,
+  "page_errors": [],
+  "scenes": [
+    {
+      "title": "Una compra, un proceso",
+      "narration": "ProcureAI organiza la evaluación de ofertas alrededor de un proceso de compra. Este recorrido utiliza el caso ficticio de Orinoco Energy Solutions. Compras prepara las cotizaciones; el evaluador comprueba la evidencia y registra la decisión. La demostración es local y usa extracción simulada, sin llamadas a OpenAI.",
+      "start": 0,
+      "end": 22.008
+    },
+    {
+      "title": "Requisitos",
+      "narration": "Abrimos el proceso Orinoco por su nombre. El requisito exige al menos mil doscientos kilovatios en régimen COP. La moneda de comparación es el dólar. El sistema no supone equivalencias entre kilovatios y kilovoltamperios, ni entre COP y PRP. Las seis etapas indican lo disponible y la siguiente acción.",
+      "start": 22.008,
+      "end": 44.01
+    },
+    {
+      "title": "Cotizaciones y originales",
+      "narration": "La compra reúne cuatro cotizaciones: A, B, C y A dos. Los originales PDF están conservados y se pueden descargar. Cada documento tiene identidad y huella digital propias. Los archivos son ficticios, pero su lectura PDF es real. El parser simulado reconoce campos del corpus; no equivale a una extracción mediante un modelo de inteligencia artificial.",
+      "start": 44.01,
+      "end": 66.021
+    },
+    {
+      "title": "Análisis durable",
+      "narration": "Compras es responsable de iniciar el análisis. Esta instancia ya completó el procesamiento. La API encola el trabajo y un worker independiente ejecuta la orquestación LangGraph. El progreso, la calidad documental y los errores quedan disponibles para consulta. La publicación exige validación de evidencia. El análisis no aprueba ni adjudica la compra.",
+      "start": 66.021,
+      "end": 88.026
+    },
+    {
+      "title": "Comparación trazable",
+      "narration": "El ranking comparable es A, seguida de C. A cuesta ciento ochenta y cinco mil dólares y entrega en veintiún días. C equivale a ciento ochenta y siete mil dólares con la tasa ficticia explícita del caso. B requiere aclaración por unidad y régimen. A dos es duplicado de A y se excluye del ranking. B y C no indican garantía.",
+      "start": 88.026,
+      "end": 116.039
+    },
+    {
+      "title": "Revisión humana y evidencia",
+      "narration": "Continuamos con el rol de evaluador en la misma compra. La revisión presenta el original, la página, la cita textual y los valores extraídos. Se distinguen los datos confirmados de los aportes manuales sin evidencia. Toda corrección necesita un motivo, conserva el historial y genera una nueva evaluación. Aquí inspeccionamos la oferta B sin inventar equivalencias.",
+      "start": 116.039,
+      "end": 144.043
+    },
+    {
+      "title": "Registrar la revisión",
+      "narration": "Tras comprobar los originales y los hallazgos, registramos el estado Revisado con una justificación. La acción queda vinculada a la identidad autenticada. Compras no tiene permiso para guardar esta revisión. Revisar el expediente no significa que las ofertas ambiguas hayan pasado a cumplir ni que se hayan enviado consultas a los proveedores.",
+      "start": 144.043,
+      "end": 166.048
+    },
+    {
+      "title": "Decisión y reportes",
+      "narration": "En Decisión y reportes aprobamos la recomendación A con justificación humana, después de registrar Revisado. Esta aprobación no crea una orden de compra. Los reportes PDF, Excel, JSON y texto corresponden a versiones persistidas. Las consultas para aclarar faltantes siguen siendo borradores no enviados. El historial conserva la revisión y la decisión.",
+      "start": 166.048,
+      "end": 194.067
+    },
+    {
+      "title": "Asistente contextual",
+      "narration": "El asistente recibe automáticamente el proceso y el análisis que estamos viendo. Preguntamos qué datos faltan. La respuesta identifica las garantías ausentes y permite consultar fuentes y versión. Es un asistente extractivo y determinístico, de solo lectura: no usa un modelo conversacional, no modifica datos y no aprueba compras.",
+      "start": 194.067,
+      "end": 220.073
+    },
+    {
+      "title": "Simulado y OpenAI real",
+      "narration": "Esta grabación demuestra lectura de PDF con parser simulado y cero llamadas reales. OpenAI es un modo separado que requiere selección explícita, credenciales y presupuesto. No fue ejecutado en esta entrega. La recomendación siempre requiere revisión humana. ProcureAI conserva evidencia, decisiones y reportes para una evaluación de compra trazable.",
+      "start": 220.073,
+      "end": 242.078
+    }
+  ]
+}

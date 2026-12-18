@@ -13,8 +13,8 @@ test("M7: conversación autorizada, citas, versión y consumo sin LLM", async ({
     { timeout: 45000 }).toBe("pending_human_review");
   await page.goto("/#assistant");
   await page.getByRole("button", { name: "Validar identidad" }).click();
-  await expect(page.getByText(/OpenAI no configurado/)).toBeVisible();
-  await page.getByLabel("UUID de evaluación", { exact: true }).fill(id);
+  await expect(page.getByText(/Sesión verificada/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Análisis a consultar", exact: true }).selectOption(id);
   await page.getByLabel("Pregunta", { exact: true }).fill("¿Qué datos faltan en las ofertas?");
   await page.getByRole("button", { name: "Consultar asistente" }).click();
   await expect(page.getByRole("log")).toContainText("datos faltantes");
@@ -25,7 +25,7 @@ test("M7: conversación autorizada, citas, versión y consumo sin LLM", async ({
   await expect(page.getByRole("log")).toContainText("Potencia: 640 kW COP");
   await page.getByRole("button", { name: "Evaluación citada · v1" }).last().click();
   await expect(page.getByRole("heading", { name: "Evaluación citada", exact: true })).toBeVisible();
-  await page.getByLabel("UUID de evaluación", { exact: true }).fill(randomUUID());
+  await page.route("**/api/v1/ai/assistant", route => route.fulfill({ status: 404, json: { detail: "Evaluación no encontrada" } }));
   await page.getByLabel("Pregunta", { exact: true }).fill("¿Qué ofertas hay?");
   await page.getByRole("button", { name: "Consultar asistente" }).click();
   await expect(page.getByRole("alert")).toContainText("no encontrada");

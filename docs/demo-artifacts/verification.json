@@ -1,0 +1,14 @@
+{
+  "version": "0.7.0",
+  "label": "DEMOSTRACIÓN FICTICIA",
+  "verified_at": "2026-12-18T14:06:10.030Z",
+  "run_id": "07000000-0000-4000-8000-000000000002",
+  "provider": "simulated",
+  "real_calls": 0,
+  "openai_executed": false,
+  "langfuse_executed": false,
+  "files": {
+    "DEMO-procureai-v0.7.0.pdf": "b6bff20a0d7600f3b94a86327d396a5cadaac9b113440b0e1b35b6eb589ac34c",
+    "DEMO-procureai-v0.7.0.xlsx": "c4a3c6edb289abb85958d73f016f61ceb42e7971bb5e9b1d5c1c0c5b7bc84f8c"
+  }
+}

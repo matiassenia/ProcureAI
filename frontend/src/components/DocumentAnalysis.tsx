@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "./ui/button";
 import { Evidence } from "./Evidence";
 import type { Analysis, UploadedDocument } from "../types";
 import { secureFetch } from "../lib/api";
 import { ExecutionStatus, ReportDownloads } from "./ExecutionStatus";
+import { allPages, type RunSummary } from "../lib/procurement";
 
 const nodeLabels: Record<string, string> = {
   ingestion: "Ingestión", text_extraction: "Extracción de texto", structured_extraction: "Extracción estructurada",
@@ -30,6 +31,8 @@ export function DocumentAnalysis({ requisitionId, onReview }: { requisitionId?: 
   const [provider, setProvider] = useState<"simulated" | "openai">("simulated");
   const [run, setRun] = useState<Analysis | null>(null);
   const [lookupId, setLookupId] = useState("");
+  const [previous, setPrevious] = useState<RunSummary[]>([]);
+  useEffect(() => { let active = true; allPages<RunSummary>(requisitionId ? `/analyses?requisition_id=${requisitionId}` : "/analyses").then(items => { if (active) setPrevious(items); }).catch(e => { if (active) setError(e.message); }); return () => { active = false; }; }, [requisitionId]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [report, setReport] = useState<Record<string, unknown> | null>(null);
@@ -62,7 +65,7 @@ export function DocumentAnalysis({ requisitionId, onReview }: { requisitionId?: 
         method: "POST", headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ request_id: crypto.randomUUID(), provider, scenario: "generator_demo_v1", documents: selections, requisition_id: requisitionId || null }),
       });
-      setRun(created); setLookupId(created.id);
+      setRun(created); setLookupId("");
       const result = await jsonRequest<Analysis>(`/api/v1/analyses/${created.id}/execute`, { method: "POST" });
       setRun(result);
     } catch (cause) { setError((cause as Error).message); }
@@ -77,7 +80,7 @@ export function DocumentAnalysis({ requisitionId, onReview }: { requisitionId?: 
 
   return <section className="space-y-5 rounded-xl border border-slate-300 bg-white p-5" aria-labelledby="document-analysis-title">
     <div><h2 id="document-analysis-title" className="text-xl font-semibold">Carga y procesamiento documental</h2>
-      <p className="mt-2 text-sm text-slate-600">{requisitionId ? "Análisis vinculado a la requisición seleccionada. Comparación USD; otras monedas sin tasa explícita quedan no comparables." : "Escenario ficticio explícito: 1.200 kW COP y 1 EUR = 1,10 USD. Seleccione una requisición para usar su requisito."}</p>
+      <p className="mt-2 text-sm text-slate-600">{requisitionId ? "Análisis vinculado a la requisición seleccionada. Comparación USD; otras monedas sin tasa explícita quedan no comparables. Solo el caso DEMO precargado conserva su tasa ficticia EUR/USD 1,10." : "Escenario ficticio explícito: 1.200 kW COP y 1 EUR = 1,10 USD. Seleccione una requisición para usar su requisito."}</p>
       <p className="mt-1 text-xs text-slate-500">Hasta 10 documentos; por defecto 5 MiB y 50 páginas por archivo. OCR local automático para páginas sin texto utilizable; siempre requiere revisión humana.</p></div>
     <div className="flex flex-wrap items-end gap-4">
       <label className="max-w-full text-sm font-medium">Documentos PDF o TXT
@@ -104,8 +107,8 @@ export function DocumentAnalysis({ requisitionId, onReview }: { requisitionId?: 
     </li>)}</ul>}
     {error && <p role="alert" className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
     <div className="flex flex-wrap items-end gap-3 border-t pt-4">
-      <label className="flex-1 text-sm">Identificador de análisis
-        <input className="mt-1 block w-full rounded-lg border p-2 font-mono text-xs" aria-label="Identificador de análisis" placeholder="UUID de una ejecución anterior" value={lookupId} onChange={event => setLookupId(event.target.value)} />
+      <label className="flex-1 text-sm">Consultar un análisis anterior
+        <select value={lookupId} onChange={event => setLookupId(event.target.value)}><option value="">Seleccione por fecha y modo</option>{previous.map((item, index) => <option key={item.id} value={item.id}>Análisis {index + 1} · {new Date(item.created_at).toLocaleString("es")} · {item.provider === "simulated" ? "Simulado" : "Real · OpenAI"}</option>)}</select>
       </label>
       <Button variant="outline" disabled={!lookupId || busy} onClick={lookup}>Consultar estado</Button>
     </div>

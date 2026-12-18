@@ -14,6 +14,7 @@ class Settings(BaseSettings):
         "postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai?connect_timeout=5"
     )
     demo_fixtures_enabled: bool = True
+    demo_delivery_enabled: bool = False
     environment: Literal["development", "production"] = "development"
     session_cookie_secure: bool = False
     session_ttl_seconds: int = Field(default=28800, ge=60, le=86400)

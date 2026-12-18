@@ -24,7 +24,7 @@ from app.infrastructure.models import AnalysisDocumentRecord, AnalysisRecord, Do
 from app.application.reviews import save_version
 from app.infrastructure.observability import LangfuseMetadataObserver, sanitize_metadata
 from app.infrastructure.storage import make_storage
-from app.infrastructure.text_extraction import extract_text, validate_upload
+from app.infrastructure.text_extraction import validate_upload
 from app.infrastructure.parser_process import isolated_extract
 from app.application.jobs import guard, event
 from app.infrastructure.security import audit
@@ -97,6 +97,10 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
         requirement = Requirement.model_validate(requisition.technical_requirement)
     # Las tasas ficticias del escenario nunca se aplican implícitamente a compras creadas por el usuario.
     exchange_rates = [] if request.requisition_id else scenario.exchange_rates
+    if settings.demo_delivery_enabled:
+        from app.application.delivery import CASE_ID
+        if request.requisition_id == CASE_ID:
+            exchange_rates = scenario.exchange_rates
     observer = LangfuseMetadataObserver(settings)
     budget = ExecutionBudget(settings.llm_run_max_calls, settings.llm_run_max_tokens, settings.llm_run_max_cost_usd)
     budget.restore(record.metrics)

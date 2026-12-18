@@ -2,7 +2,6 @@ from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 from sqlalchemy import or_, select, update
-from sqlalchemy.orm import Session
 
 from app.application.errors import ProcessingError
 from app.infrastructure.models import AnalysisRecord, JobRecord
