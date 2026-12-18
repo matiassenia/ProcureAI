@@ -1,6 +1,9 @@
 # Verificación real — 17–18 de diciembre de 2026
 
-**Estado actual M6:** **167 pruebas backend aprobadas, 0 fallidas, 0 omitidas** en Docker Linux
+> Evidencia histórica por hito. La verificación vigente de entrega se centraliza en
+> [DELIVERY_AUDIT.md](DELIVERY_AUDIT.md); recorrido en [EVALUATOR.md](EVALUATOR.md).
+
+**Estado histórico M6:** **167 pruebas backend aprobadas, 0 fallidas, 0 omitidas** en Docker Linux
 con PostgreSQL, Tesseract y MinIO reales. **11 E2E aprobadas, 0 fallidas, 0 omitidas** en un
 proyecto Compose aislado. Migraciones 0005 reversibles; backup/restauración completa verificada
 también por CLI: 14 tablas y 17 originales, sin modificar desarrollo. OpenAI/Langfuse mediante

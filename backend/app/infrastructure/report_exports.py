@@ -1,5 +1,4 @@
 """Artefactos de presentación de snapshots validados; sin extracción ni reevaluación."""
-from datetime import datetime, timezone
 from decimal import Decimal
 from io import BytesIO
 from copy import copy

@@ -15,3 +15,6 @@ coverage/
 *.tsbuildinfo
 .local/
 backups/
+.demo/
+
+docs/presentation/ProcureAI-v0.8.0-Orinoco.mp4

@@ -22,7 +22,7 @@ def metadata(record: DocumentRecord) -> DocumentMetadata:
 
 
 def ingest_document(session: Session, storage: DocumentStorage, settings: Settings,
-                    name: str, data: bytes, content_type: str | None) -> DocumentMetadata:
+                    name: str, data: bytes, content_type: str | None, *, commit: bool = True) -> DocumentMetadata:
     mime = validate_upload(name, data, settings.max_document_bytes, content_type)
     key = uuid4().hex
     storage.put(key, data, mime)
@@ -33,7 +33,7 @@ def ingest_document(session: Session, storage: DocumentStorage, settings: Settin
     )
     try:
         session.add(record)
-        session.commit()
+        session.commit() if commit else session.flush()
     except Exception:
         session.rollback()
         storage.delete(key)

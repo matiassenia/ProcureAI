@@ -26,7 +26,7 @@ from app.infrastructure.http_observability import SecurityObservabilityMiddlewar
 
 logger = logging.getLogger(__name__)
 configure_telemetry(get_settings())
-app = FastAPI(title="ProcureAI", version="0.6.0", dependencies=[Depends(authorize)], description="Procura autenticada de una sola organización; revisión humana obligatoria.")
+app = FastAPI(title="ProcureAI", version="0.7.0", dependencies=[Depends(authorize)], description="Procura autenticada de una sola organización; revisión humana obligatoria.")
 app.router.route_class = AuditedRoute
 app.add_middleware(UploadLimitMiddleware, max_bytes=get_settings().max_document_bytes + 65536)
 app.add_middleware(
@@ -38,6 +38,17 @@ app.include_router(auth_router)
 app.include_router(document_router)
 app.include_router(review_router)
 app.include_router(ai_router)
+
+
+@app.get("/api/v1/demo/case")
+def delivery_case(session: Session = Depends(get_session)):
+    if not get_settings().demo_delivery_enabled:
+        return {"enabled": False}
+    from app.application.delivery import CASE_ID, RUN_ID
+    from app.infrastructure.models import AnalysisRecord
+    record = session.get(AnalysisRecord, RUN_ID)
+    return {"enabled": True, "requisition_id": str(CASE_ID), "analysis_id": str(RUN_ID),
+            "status": record.status if record else "not_prepared"}
 
 
 @app.exception_handler(RequestValidationError)

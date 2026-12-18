@@ -1,5 +1,5 @@
 FROM python:3.13-slim AS runtime
-ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 LOCAL_STORAGE_PATH=/data/documents QUALITY_RESULTS_PATH=/data/quality
 WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng postgresql-client && rm -rf /var/lib/apt/lists/*
 COPY pyproject.toml ./
@@ -10,7 +10,7 @@ COPY migrations ./migrations
 COPY fixtures ./fixtures
 COPY datasets ./datasets
 COPY scripts ./scripts
-RUN useradd --create-home appuser && mkdir -p /data/documents /data/quality && chown -R appuser:appuser /data
+RUN useradd --create-home appuser && mkdir -p /data/documents /data/quality /data/demo && chown -R appuser:appuser /data
 USER appuser
 EXPOSE 8000
 CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-proxy-headers"]

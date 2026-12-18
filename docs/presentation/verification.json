@@ -1,0 +1,59 @@
+{
+  "version": "0.8.0",
+  "verified_at": "2026-12-18T15:58:34.516566+00:00",
+  "markdown_documents_checked": 30,
+  "local_links_checked": 119,
+  "broken_local_links": [],
+  "external_links": [
+    "https://github.com/minio/minio"
+  ],
+  "external_links_network_checked": true,
+  "external_link_results": [
+    {
+      "url": "https://github.com/minio/minio",
+      "http_status": 200
+    }
+  ],
+  "editorial_python_ast_and_node_syntax": true,
+  "manual_pdfs": [
+    {
+      "file": "docs/pdf/EVALUATOR-v0.8.0.pdf",
+      "pages": 6,
+      "images": 2,
+      "portable_links": true,
+      "a4": true,
+      "nonempty_pages": true
+    },
+    {
+      "file": "docs/pdf/TECHNICAL_MANUAL-v0.8.0.pdf",
+      "pages": 9,
+      "images": 1,
+      "portable_links": true,
+      "a4": true,
+      "nonempty_pages": true
+    },
+    {
+      "file": "docs/pdf/USER_MANUAL-v0.8.0.pdf",
+      "pages": 10,
+      "images": 7,
+      "portable_links": true,
+      "a4": true,
+      "nonempty_pages": true
+    }
+  ],
+  "real_screenshots": 10,
+  "report_formats_opened": [
+    "pdf",
+    "xlsx",
+    "json",
+    "txt"
+  ],
+  "xlsx_sheets": 6,
+  "xlsx_formulas": 0,
+  "subtitle_cues_checked": 39,
+  "video_duration_seconds": 242.08,
+  "video_full_decode_passed": true,
+  "local_account_passwords_absent_from_shareable_text": true,
+  "video_bytes": 11568561,
+  "note": "Inspección visual complementaria; no se afirma escaneo antimalware ni funcionamiento de servicios de los sitios enlazados."
+}

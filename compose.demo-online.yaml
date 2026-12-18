@@ -1,0 +1,37 @@
+# Solo tras autorización: combinar EXCLUSIVAMENTE con compose.demo.yaml.
+x-secure: &secure
+  ENVIRONMENT: production
+  SESSION_COOKIE_SECURE: "true"
+  SESSION_TTL_SECONDS: "3600"
+  CORS_ORIGINS: '["https://${DEMO_HOST:?Defina un dominio HTTPS}"]'
+services:
+  migrate:
+    environment: *secure
+  seed:
+    environment: *secure
+  api:
+    environment: *secure
+  worker:
+    environment: *secure
+  frontend:
+    ports: !reset []
+    networks: !override [private]
+  edge:
+    image: caddy:2.10.2-alpine
+    ports: ["80:80", "443:443"]
+    environment:
+      DEMO_HOST: ${DEMO_HOST:?Defina un dominio HTTPS}
+      DEMO_ACCESS_USER: ${DEMO_ACCESS_USER:?Defina usuario de acceso restringido}
+      DEMO_ACCESS_HASH: ${DEMO_ACCESS_HASH:?Defina hash bcrypt generado localmente}
+    volumes:
+      - ./infra/demo/Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls_data:/data
+      - tls_config:/config
+    networks: [private, edge]
+    depends_on:
+      frontend: {condition: service_healthy}
+networks:
+  edge:
+volumes:
+  tls_data:
+  tls_config:

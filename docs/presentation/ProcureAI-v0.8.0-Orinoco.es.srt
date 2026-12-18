@@ -1,0 +1,185 @@
+1
+00:00:00,500 --> 00:00:07,406
+ProcureAI organiza la evaluación de ofertas alrededor de
+un proceso de compra. Este recorrido utiliza el
+
+2
+00:00:07,406 --> 00:00:14,180
+caso ficticio de Orinoco Energy Solutions. Compras
+prepara las cotizaciones; el evaluador comprueba la
+
+3
+00:00:14,180 --> 00:00:20,821
+evidencia y registra la decisión. La demostración es
+local y usa extracción simulada, sin llamadas a
+
+4
+00:00:20,821 --> 00:00:21,286
+OpenAI.
+
+5
+00:00:22,508 --> 00:00:29,296
+Abrimos el proceso Orinoco por su nombre. El requisito
+exige al menos mil doscientos kilovatios en
+
+6
+00:00:29,296 --> 00:00:36,500
+régimen COP. La moneda de comparación es el dólar. El
+sistema no supone equivalencias entre kilovatios y
+
+7
+00:00:36,500 --> 00:00:43,289
+kilovoltamperios, ni entre COP y PRP. Las seis etapas
+indican lo disponible y la siguiente acción.
+
+8
+00:00:44,510 --> 00:00:50,623
+La compra reúne cuatro cotizaciones: A, B, C y A dos.
+Los originales PDF están conservados y se pueden
+
+9
+00:00:50,623 --> 00:00:56,796
+descargar. Cada documento tiene identidad y huella
+digital propias. Los archivos son ficticios, pero su
+
+10
+00:00:56,796 --> 00:01:03,088
+lectura PDF es real. El parser simulado reconoce campos
+del corpus; no equivale a una extracción mediante
+
+11
+00:01:03,088 --> 00:01:05,306
+un modelo de inteligencia artificial.
+
+12
+00:01:06,521 --> 00:01:12,775
+Compras es responsable de iniciar el análisis. Esta
+instancia ya completó el procesamiento. La API encola
+
+13
+00:01:12,775 --> 00:01:18,433
+el trabajo y un worker independiente ejecuta la
+orquestación LangGraph. El progreso, la calidad
+
+14
+00:01:18,433 --> 00:01:24,627
+documental y los errores quedan disponibles para
+consulta. La publicación exige validación de evidencia.
+
+15
+00:01:24,627 --> 00:01:27,307
+El análisis no aprueba ni adjudica la compra.
+
+16
+00:01:28,526 --> 00:01:35,769
+El ranking comparable es A, seguida de C. A cuesta
+ciento ochenta y cinco mil dólares y entrega en
+
+17
+00:01:35,769 --> 00:01:43,530
+veintiún días. C equivale a ciento ochenta y siete mil
+dólares con la tasa ficticia explícita del caso. B
+
+18
+00:01:43,530 --> 00:01:50,921
+requiere aclaración por unidad y régimen. A dos es
+duplicado de A y se excluye del ranking. B y C no
+
+19
+00:01:50,921 --> 00:01:52,178
+indican garantía.
+
+20
+00:01:56,539 --> 00:02:03,603
+Continuamos con el rol de evaluador en la misma compra.
+La revisión presenta el original, la página, la
+
+21
+00:02:03,603 --> 00:02:10,529
+cita textual y los valores extraídos. Se distinguen los
+datos confirmados de los aportes manuales sin
+
+22
+00:02:10,529 --> 00:02:17,661
+evidencia. Toda corrección necesita un motivo, conserva
+el historial y genera una nueva evaluación. Aquí
+
+23
+00:02:17,661 --> 00:02:21,365
+inspeccionamos la oferta B sin inventar equivalencias.
+
+24
+00:02:24,543 --> 00:02:30,839
+Tras comprobar los originales y los hallazgos,
+registramos el estado Revisado con una justificación. La
+
+25
+00:02:30,839 --> 00:02:37,135
+acción queda vinculada a la identidad autenticada.
+Compras no tiene permiso para guardar esta revisión.
+
+26
+00:02:37,135 --> 00:02:43,126
+Revisar el expediente no significa que las ofertas
+ambiguas hayan pasado a cumplir ni que se hayan
+
+27
+00:02:43,126 --> 00:02:45,327
+enviado consultas a los proveedores.
+
+28
+00:02:46,548 --> 00:02:53,534
+En Decisión y reportes aprobamos la recomendación A con
+justificación humana, después de registrar
+
+29
+00:02:53,534 --> 00:03:01,020
+Revisado. Esta aprobación no crea una orden de compra.
+Los reportes PDF, Excel, JSON y texto corresponden
+
+30
+00:03:01,020 --> 00:03:08,291
+a versiones persistidas. Las consultas para aclarar
+faltantes siguen siendo borradores no enviados. El
+
+31
+00:03:08,291 --> 00:03:11,499
+historial conserva la revisión y la decisión.
+
+32
+00:03:14,567 --> 00:03:21,779
+El asistente recibe automáticamente el proceso y el
+análisis que estamos viendo. Preguntamos qué datos
+
+33
+00:03:21,779 --> 00:03:28,779
+faltan. La respuesta identifica las garantías ausentes y
+permite consultar fuentes y versión. Es un
+
+34
+00:03:28,779 --> 00:03:35,849
+asistente extractivo y determinístico, de solo lectura:
+no usa un modelo conversacional, no modifica
+
+35
+00:03:35,849 --> 00:03:37,758
+datos y no aprueba compras.
+
+36
+00:03:40,573 --> 00:03:46,641
+Esta grabación demuestra lectura de PDF con parser
+simulado y cero llamadas reales. OpenAI es un modo
+
+37
+00:03:46,641 --> 00:03:52,889
+separado que requiere selección explícita, credenciales
+y presupuesto. No fue ejecutado en esta entrega.
+
+38
+00:03:52,889 --> 00:03:59,016
+La recomendación siempre requiere revisión humana.
+ProcureAI conserva evidencia, decisiones y reportes
+
+39
+00:03:59,016 --> 00:04:01,359
+para una evaluación de compra trazable.
