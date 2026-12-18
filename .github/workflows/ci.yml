@@ -14,8 +14,6 @@ jobs:
     timeout-minutes: 20
     env:
       TEST_DATABASE_URL: postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_test?connect_timeout=5
-      # Configuración efímera: no heredar credenciales ni helpers del runner.
-      DOCKER_CONFIG: ${{ runner.temp }}/procureai-docker
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -30,6 +28,10 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e './backend[test]'
+      - name: Configurar directorio efímero de Docker
+        run: |
+          # Configuración efímera: no heredar credenciales ni helpers del runner.
+          echo "DOCKER_CONFIG=$RUNNER_TEMP/procureai-docker" >> "$GITHUB_ENV"
       - name: Preparar acceso a Docker Hub
         env:
           DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
