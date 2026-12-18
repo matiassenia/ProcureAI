@@ -28,7 +28,7 @@ humanas. Si el entorno bloquea una comprobación, se registra como pendiente.
 | M3 / fase 3 | S3, PyMuPDF, puerto LLM, OpenAI, LangGraph | PDF real con citas verificadas, reintentos e idempotencia; fixtures siguen sin claves |
 | M4 / fase 4 | Dashboard, cargas, revisión y consultas borrador | Usuario revisa campo y evidencia; ningún envío automático |
 | M5 / fase 5 | Autenticación, RBAC, auditoría, Langfuse | Autorización probada; costo, tokens, latencia y errores trazables |
-| M6 / fase 6 | Integración/E2E ampliada, informes, CI/CD, demo | PDF/JSON de informe trazable, pruebas completas y pipeline reproducible |
+| M6 / fase 6 | OCR local, ejecución durable, informes y recuperación | PDF/Excel/JSON/TXT versionados, worker recuperable, restore aislado y E2E |
 
 ### Entrega M3
 
@@ -73,4 +73,51 @@ creación/consulta de requisiciones con estado abierta, sin edición/cierre; vis
 con descarga alternativa; no hay OCR ni reportes PDF. Los registros se atribuyen al entorno
 de desarrollo, sin simular autenticación. M5 incorpora identidad/RBAC y auditoría protegida;
 M6 mantiene informes ampliados y automatización operativa. El workflow síncrono conserva
-la limitación de recuperación ante caída de M3. No se amplía silenciosamente a M5/M6.
+  la limitación de recuperación ante caída de M3. No se amplía silenciosamente a M5/M6.
+
+### Entrega M5
+
+Implementados: usuarios PostgreSQL, Argon2id, sesiones opacas hasheadas y revocables,
+expiración, login/logout UI, bootstrap interactivo y gestión administrativa por API.
+RBAC global de cuatro roles, CSRF, CORS explícito, security headers y contadores atómicos
+de fuerza bruta/rate limiting. Una organización; no se simula aislamiento multi-tenant.
+
+Auditoría transaccional de cambios, acceso y resultados con UUID de correlación, usuario y UTC.
+Nuevas revisiones con identidad autenticada; anteriores preservan actor de desarrollo y NULL.
+Triggers append-only y script de permisos SQL runtime; originales privados y PDF más acotado.
+Logging JSON, OpenTelemetry OTLP HTTP opt-in y Langfuse opcional, metadatos sanitizados y
+presupuestos configurables de llamadas/entrada/salida/reintentos IA por ejecución.
+CI incorpora análisis de dependencias y secretos. ADR 0006/0007 y evidencia en VERIFICATION.
+
+Completitud limitada: administración por API, configuración por entorno. Pendientes MFA/SSO,
+recuperación de cuenta, retención/limpieza, sandbox PDF/antimalware, WORM externo, cuotas
+globales, alertas y validación en infraestructura productiva. OpenAI/Langfuse reales siguen
+sin probar con credenciales. M6 continúa con informes ampliados y automatización operativa;
+M5 no autoriza exposición pública ni declara preparación para producción.
+
+### Entrega M6
+
+Implementados: OCR Tesseract spa+eng solo en páginas sin texto utilizable, geometría/confianza/
+procedencia, advertencias y bloqueo de publicación incompleta. Parser PDF/OCR en subproceso
+con timeout y límites duros Linux; Docker worker acotado. Fixtures escaneado/mixto explícitos.
+
+Cola PostgreSQL, worker independiente Compose, claims/leases/heartbeat y fencing. Recuperación
+tras caída, máximo de intentos, cancelación, reintentos autorizados y checkpoint JSONB de
+candidatos por documento bajo la orquestación LangGraph existente. Intenciones IA registradas
+antes del envío, consumo incierto explícito y presupuesto acumulado. No exactly-once remoto.
+
+ReportLab/openpyxl: PDF profesional y Excel de seis hojas desde versiones persistidas;
+requisición, resumen, comparación, requisitos, tasas, faltantes, duplicados, evidencias y decisiones.
+RBAC/versionado/vigencia preservados, strings Excel sin fórmulas e importes numéricos + exactos.
+UI incorpora calidad/OCR, progreso, historial, reintentos y descargas PDF/Excel/JSON/TXT.
+
+CLI backup de snapshot consistente + originales + manifiesto SHA-256. Restore a base NUEVA
+`_restore_test`, sin borrado; comparación de todas las tablas y reubicación de originales aislados.
+Suite Linux Docker `verification` y CI actualizado; pruebas de worker terminado forzosamente,
+publicación única, límites, reportes abiertos con parsers y recuperación de usuarios/decisiones/auditoría.
+ADR 0008/0009, guía BACKUP_RESTORE y evidencia exacta en VERIFICATION.
+
+Trabajo futuro explícito: retención/cifrado/firma externa de backups y RPO/RTO del entorno,
+observabilidad/alertas productivas, antimalware, permisos runtime en destino, tasas configurables,
+edición/cierre de requisiciones y las mejoras de identidad M5 pendientes. No se incorpora broker
+adicional, adjudicación, envío automático, despliegue externo ni credenciales reales.

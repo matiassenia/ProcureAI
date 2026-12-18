@@ -8,7 +8,8 @@ version = "0.1.0"
 description = "Evaluación determinística y trazable de ofertas"
 requires-python = ">=3.12"
 dependencies = [
-  "fastapi==0.116.1",
+  "fastapi==0.168.3",
+  "starlette==1.10.0",
   "uvicorn==0.35.0",
   "pydantic==2.11.7",
   "pydantic-settings==2.10.1",
@@ -18,13 +19,18 @@ dependencies = [
   "PyMuPDF==1.26.7",
   "boto3==1.42.14",
   "openai==2.9.0",
-  "langgraph==1.0.5",
-  "python-multipart==0.0.22",
+  "langgraph==1.3.4",
+  "python-multipart==0.0.36",
   "httpx==0.28.1",
+  "reportlab==4.4.10",
+  "openpyxl==3.1.5",
+  "argon2-cffi==25.1.0",
+  "opentelemetry-sdk==1.46.2",
+  "opentelemetry-exporter-otlp-proto-http==1.46.2",
 ]
 
 [project.optional-dependencies]
-test = ["pytest==8.3.4", "httpx==0.28.1"]
+test = ["pytest==9.0.3", "httpx==0.28.1"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]

@@ -24,15 +24,16 @@ def verify():
         revision = MigrationContext.configure(connection).get_current_revision()
     if revision is None:
         command.upgrade(config, "0001")
-    elif revision not in ("0001", "0002", "0003"):
+    elif revision not in ("0001", "0002", "0003", "0004", "0005"):
         raise ValueError("Versión de esquema inesperada en la base de migraciones")
-    if revision == "0003":
+    if revision in ("0003", "0004", "0005"):
         command.downgrade(config, "0002")
     command.upgrade(config, "0002")
     with engine.begin() as connection:
         connection.execute(text("""INSERT INTO analyses (id, status, request, events, metrics, result, report, drafts)
             VALUES ('a97d3210-d5f9-42ca-8bf3-69e900000003', 'pending_human_review', '{}', '[]', '[]',
-                    CAST(:result AS jsonb), CAST(:report AS jsonb), '[]') ON CONFLICT (id) DO NOTHING"""),
+                    CAST(:result AS jsonb), CAST(:report AS jsonb), '[]') ON CONFLICT (id) DO UPDATE
+                    SET result = EXCLUDED.result, report = EXCLUDED.report, status = EXCLUDED.status"""),
             {"result": '{"migration_test":true}', "report": '{"legacy_report":true}'})
     for action in ("upgrade", "downgrade", "upgrade"):
         if action == "upgrade":
@@ -68,8 +69,24 @@ def verify():
                 "SELECT snapshot FROM evaluations WHERE id = 'a97d3210-d5f9-42ca-8bf3-69e900000001'"
             )).scalar_one() == {"mode": "fixtures", "migration_test": True}
     engine.dispose()
-    print("Migraciones verificadas: 0001 -> 0003 -> 0001 -> 0003; documento y evaluación anteriores conservados.")
-    print("También 0002 -> 0003 -> 0002 -> 0003: resultado M3 conservado y versionado sin reextracción.")
+    command.downgrade(config, "0003")
+    with engine.begin() as connection:
+        connection.execute(text("""INSERT INTO analyses (id, status, request, events, metrics, drafts)
+            VALUES ('a97d3210-d5f9-42ca-8bf3-69e900000003', 'pending_human_review', '{}', '[]', '[]', '[]')
+            ON CONFLICT DO NOTHING"""))
+        connection.execute(text("""INSERT INTO reviews (id, analysis_id, revision, evaluation_version, kind, state, reason, changes)
+            VALUES ('a97d3210-d5f9-42ca-8bf3-69e900000004', 'a97d3210-d5f9-42ca-8bf3-69e900000003',
+            1, 1, 'decision', 'reviewed', 'Registro histórico de desarrollo', '{}') ON CONFLICT DO NOTHING"""))
+    command.upgrade(config, "head")
+    command.check(config)
+    with engine.connect() as connection:
+        row = connection.execute(text("SELECT actor, user_id FROM reviews WHERE id = 'a97d3210-d5f9-42ca-8bf3-69e900000004'")).one()
+        assert row.actor == "development_environment" and row.user_id is None
+    engine.dispose()
+    command.downgrade(config, "0004")
+    command.upgrade(config, "head")
+    command.check(config)
+    print("Migraciones verificadas: 0001/0002/0003/0004 -> 0005; reversibilidad y conservación histórica aprobadas.")
 
 
 if __name__ == "__main__":

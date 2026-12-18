@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test } from "./fixtures";
 
 test("demo real: comparación, datos ausentes y evidencia", async ({ page }) => {
   await page.goto("/#demo");

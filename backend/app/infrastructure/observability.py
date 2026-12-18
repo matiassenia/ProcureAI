@@ -1,4 +1,5 @@
 import logging
+import re
 from datetime import datetime, timezone
 from uuid import uuid4
 
@@ -11,6 +12,17 @@ ALLOWED_METADATA = {
     "provider", "model", "simulated", "real_calls", "attempt", "retry", "latency_ms",
     "input_tokens", "output_tokens", "estimated_cost_usd", "error_code",
 }
+
+
+def sanitize_metadata(metadata):
+    result = {}
+    for key in ALLOWED_METADATA:
+        value = metadata.get(key)
+        if value is None or isinstance(value, (bool, int, float)):
+            result[key] = value
+        elif isinstance(value, str) and len(value) <= 100 and re.fullmatch(r"[A-Za-z0-9_.:/-]+", value) and not re.search(r"sk-|password|secret|token|Bearer", value, re.I):
+            result[key] = value
+    return result
 
 
 class LangfuseMetadataObserver:
@@ -29,7 +41,7 @@ class LangfuseMetadataObserver:
                 or not settings.langfuse_secret_key.get_secret_value().strip()):
             logger.warning("Langfuse habilitado sin claves; exportación omitida")
             return
-        sanitized = {key: value for key, value in metadata.items() if key in ALLOWED_METADATA}
+        sanitized = sanitize_metadata(metadata)
         timestamp = datetime.now(timezone.utc).isoformat()
         payload = {"batch": [
             {"id": str(uuid4()), "timestamp": timestamp, "type": "trace-create",

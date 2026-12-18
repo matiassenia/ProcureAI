@@ -1,0 +1,6 @@
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dependencias instaladas, metadatos Git y artefactos locales generados"
+paths = ['''(^|/)(\.git|\.venv|node_modules|dist|test-results|playwright-report|__pycache__|\.local)(/|$)''']

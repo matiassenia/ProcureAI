@@ -4,6 +4,7 @@ from uuid import UUID
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.exceptions import RequestValidationError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -17,16 +18,29 @@ from app.application.demo import run_demo
 from app.infrastructure.config import get_settings
 from app.infrastructure.database import get_session
 from app.infrastructure.models import DocumentRecord, EvaluationRecord
+from app.api.security import authorize
+from app.api.auth_routes import router as auth_router
+from app.api.audit_route import AuditedRoute
+from app.infrastructure.http_observability import SecurityObservabilityMiddleware, configure_telemetry
 
 logger = logging.getLogger(__name__)
-app = FastAPI(title="ProcureAI", version="0.2.0", description="Documentos, extracción explícita simulada/OpenAI y fixtures; revisión humana obligatoria.")
+configure_telemetry(get_settings())
+app = FastAPI(title="ProcureAI", version="0.6.0", dependencies=[Depends(authorize)], description="Procura autenticada de una sola organización; revisión humana obligatoria.")
+app.router.route_class = AuditedRoute
 app.add_middleware(UploadLimitMiddleware, max_bytes=get_settings().max_document_bytes + 65536)
 app.add_middleware(
     CORSMiddleware, allow_origins=get_settings().cors_origins,
-    allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
+    allow_credentials=True, allow_methods=["GET", "POST"], allow_headers=["Content-Type", "X-CSRF-Token", "X-Correlation-ID"],
 )
+app.add_middleware(SecurityObservabilityMiddleware)
+app.include_router(auth_router)
 app.include_router(document_router)
 app.include_router(review_router)
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(request: Request, exc: RequestValidationError):
+    return JSONResponse(status_code=422, content={"detail": "Solicitud inválida; revise formato y límites."})
 
 
 @app.exception_handler(ProcessingError)
@@ -45,7 +59,7 @@ async def processing_error(request: Request, exc: ProcessingError):
 
 @app.exception_handler(SQLAlchemyError)
 async def database_error(request: Request, exc: SQLAlchemyError):
-    logger.error("Error de persistencia en %s (%s)", request.url.path, type(exc).__name__)
+    logger.error("database_unavailable")
     return JSONResponse(status_code=503, content={"detail": "Base de datos no disponible o sin migrar."})
 
 
@@ -57,7 +71,7 @@ def live():
 @app.get("/health/ready")
 def ready(session: Session = Depends(get_session)):
     version = session.execute(text("SELECT version_num FROM alembic_version")).scalar_one()
-    if version != "0003":
+    if version != "0005":
         raise HTTPException(503, "La versión del esquema no coincide con la aplicación.")
     return {"status": "ready", "schema_revision": version}
 

@@ -10,6 +10,8 @@ class TextBlock(Model):
     text: str
     # Coordenadas PDF, en puntos. No son importes monetarios.
     bbox: tuple[float, float, float, float] | None = None
+    confidence: float | None = Field(default=None, ge=0, le=100)
+    origin: Literal["native", "ocr"] = "native"
 
 
 class TextPage(Model):
@@ -17,6 +19,10 @@ class TextPage(Model):
     number: int = Field(ge=1)
     text: str
     blocks: list[TextBlock] = Field(default_factory=list)
+    origin: Literal["native", "ocr"] = "native"
+    confidence: float | None = Field(default=None, ge=0, le=100)
+    quality_warnings: list[str] = Field(default_factory=list)
+    complete: bool = True
 
 
 class DocumentMetadata(Model):

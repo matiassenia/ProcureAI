@@ -5,12 +5,31 @@ x-backend: &backend
   environment:
     DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-procureai}:${POSTGRES_PASSWORD:-local-demo-password}@postgres:5432/${POSTGRES_DB:-procureai}?connect_timeout=5
     DEMO_FIXTURES_ENABLED: ${DEMO_FIXTURES_ENABLED:-true}
+    ENVIRONMENT: ${ENVIRONMENT:-development}
+    SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+    SESSION_TTL_SECONDS: ${SESSION_TTL_SECONDS:-28800}
+    LOGIN_MAX_ATTEMPTS: ${LOGIN_MAX_ATTEMPTS:-5}
+    RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-300}
+    OTEL_ENABLED: ${OTEL_ENABLED:-false}
+    OTEL_ENDPOINT: ${OTEL_ENDPOINT:-http://host.docker.internal:4318}
+    LLM_MAX_CALLS_PER_ANALYSIS: ${LLM_MAX_CALLS_PER_ANALYSIS:-30}
+    LLM_MAX_INPUT_CHARS: ${LLM_MAX_INPUT_CHARS:-60000}
     CORS_ORIGINS: '${CORS_ORIGINS:-["http://localhost:5173","http://127.0.0.1:5173"]}'
     STORAGE_BACKEND: ${STORAGE_BACKEND:-local}
     LOCAL_STORAGE_PATH: /data/documents
     MAX_DOCUMENT_BYTES: ${MAX_DOCUMENT_BYTES:-5242880}
     MAX_DOCUMENT_PAGES: ${MAX_DOCUMENT_PAGES:-50}
     MAX_DOCUMENT_CHARS: ${MAX_DOCUMENT_CHARS:-60000}
+    ASYNC_PROCESSING: ${ASYNC_PROCESSING:-true}
+    OCR_ENABLED: ${OCR_ENABLED:-true}
+    OCR_LANGUAGE: ${OCR_LANGUAGE:-spa+eng}
+    OCR_DPI: ${OCR_DPI:-150}
+    OCR_MAX_PIXELS: ${OCR_MAX_PIXELS:-12000000}
+    OCR_PAGE_TIMEOUT: ${OCR_PAGE_TIMEOUT:-20}
+    PARSER_TIMEOUT: ${PARSER_TIMEOUT:-120}
+    PARSER_MEMORY_MB: ${PARSER_MEMORY_MB:-768}
+    WORKER_LEASE_SECONDS: ${WORKER_LEASE_SECONDS:-120}
+    WORKER_MAX_ATTEMPTS: ${WORKER_MAX_ATTEMPTS:-3}
     S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
     S3_BUCKET: ${S3_BUCKET:-procureai-documents}
     S3_REGION: ${S3_REGION:-us-east-1}
@@ -60,6 +79,16 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
+
+  worker:
+    <<: *backend
+    command: ["python", "-m", "app.worker"]
+    restart: unless-stopped
+    mem_limit: 1536m
+    cpus: 1.0
+    volumes: ["document_data:/data/documents"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
 
   frontend:
     build: ./frontend

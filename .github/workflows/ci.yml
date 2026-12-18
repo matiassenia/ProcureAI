@@ -25,11 +25,13 @@ jobs:
           cache: npm
           cache-dependency-path: frontend/package-lock.json
       - name: Instalar backend
-        run: python -m pip install -e './backend[test]'
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e './backend[test]'
       - name: Validar Compose y arrancar demo local
         run: |
           docker compose config --quiet
-          docker compose up -d --build --wait postgres api frontend
+          docker compose up -d --build --wait postgres api worker frontend
       - name: Migrar base de pruebas aislada
         run: |
           docker compose exec -T postgres createdb -U procureai procureai_test
@@ -37,22 +39,35 @@ jobs:
           DATABASE_URL="$TEST_DATABASE_URL" python -m alembic upgrade head
           DATABASE_URL="$TEST_DATABASE_URL" python -m alembic check
       - name: Pruebas backend con integración PostgreSQL
-        working-directory: backend
-        run: python -m pytest
+        run: |
+          docker build --target verification -t procureai-verification backend
+          docker run --rm --network procureai_default -e TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@postgres:5432/procureai_test?connect_timeout=5' procureai-verification
+      - name: Analizar dependencias Python
+        if: always()
+        run: |
+          python -m pip install pip-audit
+          python -m pip_audit
       - name: Verificar reversibilidad de migraciones en base desechable
+        if: ${{ !cancelled() }}
         run: |
           docker compose exec -T postgres createdb -U procureai procureai_ci_migration_test
           MIGRATION_TEST_DATABASE_URL='postgresql+psycopg://procureai:local-demo-password@127.0.0.1:5433/procureai_ci_migration_test?connect_timeout=5' python backend/scripts/verify_migrations.py
       - name: Instalar y compilar frontend
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: |
           npm ci
           npm run build
+          npm audit --audit-level=high
       - name: Instalar Chromium y dependencias para E2E
+        if: ${{ !cancelled() }}
         working-directory: frontend
         run: npx playwright install --with-deps chromium
       - name: Smoke E2E sobre servicios reales
+        if: ${{ !cancelled() }}
         working-directory: frontend
+        env:
+          E2E_PROVISION_LOCAL: 'true'
         run: npm run test:e2e
       - name: Logs de servicios
         if: failure()
@@ -60,3 +75,14 @@ jobs:
       - name: Detener servicios efímeros de CI
         if: always()
         run: docker compose down --volumes
+
+  secrets:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Detectar secretos en historial y árbol
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 detect --source=/repo --redact --no-banner
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.24.3 detect --no-git --source=/repo --redact --no-banner --config=/repo/.gitleaks.toml

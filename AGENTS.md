@@ -18,7 +18,8 @@
 
 ## Evolución
 
-Los módulos de documentos, evaluación y revisión comparten proceso y base de datos.
+Los módulos de documentos, evaluación y revisión comparten base de datos y código; M6
+separa el proceso API del worker documental.
 M3 incorpora LangGraph, proveedores LLM, PyMuPDF y S3 por adaptadores; Langfuse es una
 exportación opcional de metadatos, desactivada por defecto. No añadir dependencias sin una
 integración verificable. No ejecutar código de documentos ni habilitar herramientas del LLM.
@@ -27,3 +28,26 @@ integración verificable. No ejecutar código de documentos ni habilitar herrami
 - No registrar prompts, texto documental, respuestas completas ni credenciales en telemetría.
 - MinIO es opcional (`storage`); pruebas de red requieren `S3_TEST_ENDPOINT` local explícito.
 - Migraciones: `backend/scripts/verify_migrations.py` requiere una base desechable `_migration_test`.
+
+## M6: operación durable y exportaciones
+
+- `execute` encola en PostgreSQL por defecto. Worker: `python -m app.worker`; no ejecutar
+  `run_analysis` en la API salvo modo síncrono explícito de compatibilidad/pruebas.
+- Toda escritura de un worker exige fencing por token/lease. No publicar resultados/versiones
+  después de cancelar o perder el lease. Preservar checkpoints y métricas entre intentos.
+- Registrar intención de llamada IA antes del envío; un intento interrumpido tiene consumo
+  desconocido. Nunca convertir tokens/costos desconocidos en cero ni prometer exactly-once remoto.
+- LangGraph conserva la orquestación; checkpoints JSON de candidatos por documento en PostgreSQL.
+  No serializar sesiones ORM, bytes originales ni objetos Python con pickle. Ver ADR 0008.
+- OCR exclusivamente Tesseract local, solo páginas sin texto utilizable. Geometría en puntos PDF,
+  confianza y procedencia explícitas. OCR incompleto bloquea publicación; todo OCR requiere revisión.
+- PDF/OCR en subproceso desechable con límites Linux de memoria/CPU/archivo y timeout del padre.
+  Las garantías duras de memoria corresponden al entorno Docker Linux, no al host Windows.
+- Exportaciones solo desde versiones persistidas/validadas; conservar RBAC, vigencia e historial.
+  Texto Excel siempre de tipo string, nunca fórmulas. Decimal hasta la serialización numérica;
+  columnas textuales exactas complementan los límites de precisión del formato Excel.
+- Backups: snapshot SQL consistente + originales verificados + manifiesto SHA-256. Restaurar
+  únicamente a una base NUEVA `_restore_test` y directorio nuevo; nunca `DROP`, `--clean` o
+  restauración sobre desarrollo. La prueba compara todas las tablas antes de reubicar storage.
+- Suite Linux completa reproducible: target Docker `verification`; incluye Tesseract y clientes PG.
+  Las pruebas operativas crean bases UUID aisladas y las conservan para inspección.

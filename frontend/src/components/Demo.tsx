@@ -21,7 +21,7 @@ export default function App() {
   async function runDemo() {
     setBusy(true); setError("");
     try {
-      const response = await fetch("/api/v1/demo/evaluations", {
+      const response = await secureFetch("/api/v1/demo/evaluations", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ mode: "fixtures" }),
       });
       if (!response.ok) throw new Error(`No se pudo ejecutar la evaluación (HTTP ${response.status}). Comprueba la API y las migraciones.`);
@@ -104,3 +104,4 @@ export default function App() {
     </main>
   </div>;
 }
+import { secureFetch } from "../lib/api";

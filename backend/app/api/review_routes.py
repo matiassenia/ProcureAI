@@ -1,7 +1,7 @@
 from decimal import Decimal, localcontext
 from uuid import UUID, uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from fastapi.responses import Response
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
@@ -12,8 +12,9 @@ from app.application.reviews import correct_field, decide, latest_version
 from app.domain.models import Requirement, Reference
 from app.infrastructure.database import get_session
 from app.infrastructure.models import RequisitionRecord, AnalysisRecord, AnalysisVersionRecord, ReviewRecord, DocumentRecord
+from app.api.audit_route import AuditedRoute
 
-router = APIRouter(prefix="/api/v1", tags=["Requisiciones y revisión humana M4"])
+router = APIRouter(prefix="/api/v1", tags=["Requisiciones y revisión humana M4"], route_class=AuditedRoute)
 
 
 def serialize(record):
@@ -91,13 +92,13 @@ def dashboard(session: Session = Depends(get_session)):
 
 
 @router.post("/analyses/{run_id}/corrections")
-def correction(run_id: UUID, payload: CorrectionInput, session: Session = Depends(get_session)):
-    return analysis_response(correct_field(session, run_id, payload))
+def correction(run_id: UUID, payload: CorrectionInput, request: Request, session: Session = Depends(get_session)):
+    return analysis_response(correct_field(session, run_id, payload, user_id=request.state.user.id))
 
 
 @router.post("/analyses/{run_id}/decisions")
-def decision(run_id: UUID, payload: DecisionInput, session: Session = Depends(get_session)):
-    return analysis_response(decide(session, run_id, payload))
+def decision(run_id: UUID, payload: DecisionInput, request: Request, session: Session = Depends(get_session)):
+    return analysis_response(decide(session, run_id, payload, user_id=request.state.user.id))
 
 
 @router.get("/analyses/{run_id}/reviews")
