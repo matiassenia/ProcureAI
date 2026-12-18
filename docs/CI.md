@@ -1,5 +1,45 @@
 # Diagnóstico y operación de GitHub Actions
 
+## Incidente E2E de v0.8.0 — 18 de diciembre de 2026
+
+Rama: `feat/recruitment-demo-delivery`; HEAD investigado:
+`c2bcccf4eabb9bd26b7714312cbc4c62da04bb19`. La API pública de GitHub confirma ese
+`head_sha` en los runs [push 50334925108](https://github.com/matiassenia/ProcureAI/actions/runs/50334925108)
+y [PR 50335023525](https://github.com/matiassenia/ProcureAI/actions/runs/50335023525), ambos fallidos.
+La referencia remota de la rama coincide. El log `procureai-ui@0.7.0` se explica por
+`package.json` y el lockfile del propio commit, no por un checkout antiguo. Se alinean
+estos metadatos, el paquete Python y la versión FastAPI con `0.8.0`.
+
+El rediseño sustituyó el UUID editable por «Consultar un análisis anterior» y dejó
+vacía la selección al crear una ejecución. `ExecutionStatus` consulta automáticamente
+mientras el estado sea `queued`/`running`; el resultado publicado queda en
+`pending_human_review`. «Consultar estado» requiere seleccionar una ejecución anterior:
+su deshabilitación sin selección es correcta. La prueba conservaba el clic del flujo antiguo.
+
+La prueba mantiene carga, evaluación, evidencias, borradores y descarga TXT. Ahora además
+verifica el estado terminal, recarga la página, selecciona la misma ejecución por su ID y
+recupera tabla, borradores y reporte desde la UI. Compara todo el JSON del reporte salvo
+`generation.generated_at`, que el endpoint calcula en cada consulta y se valida como fecha UTC.
+
+Verificación local sobre servicios reales, sin llamadas LLM externas:
+
+- Compose base + `compose.verification.yaml`, proyectos y volúmenes exclusivos.
+  Subred explícita local `10.254.218.0/24` por agotamiento del pool automático del host.
+- Runner Ubuntu 24.04 (`mcr.microsoft.com/playwright:v1.56.1-noble`), Node 24.24.0,
+  Chromium y Playwright 1.56.1; un worker, `E2E_PROVISION_LOCAL=true`, timeout original.
+  API/worker Python 3.13, PostgreSQL 17.5, migraciones Alembic, frontend compilado/nginx.
+- Antes del cambio: **11 aprobadas, 1 fallida**, timeout exacto en `documents.spec.ts:31`.
+- Después: **12 aprobadas en 1,3 minutos**, en el proyecto nuevo
+  `procureai-e2e-verified-20261218`, con base y servicios recién creados.
+- `npm ci`, `npm run build`, Compose `config --quiet`, HTTP live/ready y `alembic check`:
+  correctos; revisión `0005`. Paquete Python y FastAPI comprobados en `0.8.0`.
+- Durante la adaptación se detectó la fecha dinámica del reporte; una repetición sobre
+  servicios reutilizados alcanzó el límite HTTP 429 de login. La ejecución final usó
+  servicios nuevos como CI, sin modificar límites de autenticación ni timeouts.
+
+Los cambios están verificados localmente; una nueva ejecución remota queda pendiente de
+publicación por el responsable. No se realizó commit, push ni merge.
+
 ## Incidente del PR M5–M6 — 18 de diciembre de 2026
 
 Rama inspeccionada: `feat/m6-document-processing-reliability`, commit base `fde0bc2`.

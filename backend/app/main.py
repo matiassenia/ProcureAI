@@ -26,7 +26,7 @@ from app.infrastructure.http_observability import SecurityObservabilityMiddlewar
 
 logger = logging.getLogger(__name__)
 configure_telemetry(get_settings())
-app = FastAPI(title="ProcureAI", version="0.7.0", dependencies=[Depends(authorize)], description="Procura autenticada de una sola organización; revisión humana obligatoria.")
+app = FastAPI(title="ProcureAI", version="0.8.0", dependencies=[Depends(authorize)], description="Procura autenticada de una sola organización; revisión humana obligatoria.")
 app.router.route_class = AuditedRoute
 app.add_middleware(UploadLimitMiddleware, max_bytes=get_settings().max_document_bytes + 65536)
 app.add_middleware(
