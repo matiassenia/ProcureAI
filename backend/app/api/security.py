@@ -46,6 +46,11 @@ def authorize(request: Request, session: Session = Depends(get_session)):
         permitted = user.role == "ADMIN"
     elif path == "/api/v1/audit":
         permitted = user.role in ("ADMIN", "AUDITOR")
+    elif path.startswith("/api/v1/ai/quality"):
+        permitted = user.role == "ADMIN"
+    elif path == "/api/v1/ai/assistant":
+        # Consulta de lectura enviada por POST; conserva CSRF, sesión y rate limit M5.
+        permitted = user.role in ("ADMIN", "PROCUREMENT", "REVIEWER", "AUDITOR")
     elif write and not path.startswith("/api/v1/auth/"):
         review = path.endswith(("/corrections", "/decisions"))
         permitted = user.role in (("ADMIN", "REVIEWER") if review else ("ADMIN", "PROCUREMENT"))

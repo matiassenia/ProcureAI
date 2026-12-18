@@ -1,5 +1,8 @@
 import json
 import re
+from hashlib import sha256
+from functools import lru_cache
+from threading import BoundedSemaphore
 
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
 
@@ -21,11 +24,19 @@ sin separadores de miles. El corpus está en español (1.200 = mil doscientos; 1
 No supongas garantía, factor de potencia, COP/PRP ni equivalencias kW/kVA. No uses conocimiento
 externo. Si hay valores contradictorios o ambiguos usa null. Solo una oferta por documento."""
 
+PROMPT_VERSION = "offer-v2-" + sha256(SYSTEM_PROMPT.encode()).hexdigest()[:12]
+
+
+@lru_cache
+def provider_gate(limit: int):
+    return BoundedSemaphore(limit)
+
 
 class SimulatedLLMProvider:
     name = "simulated"
     model = "simulated-lines-v1"
     simulated = True
+    prompt_version = "simulated-lines-v1"
 
     def extract(self, pages: list[TextPage]) -> LLMResponse:
         # Parser deliberadamente acotado, sin IA y sin identificar el documento por nombre.
@@ -51,18 +62,29 @@ class SimulatedLLMProvider:
 class OpenAILLMProvider:
     name = "openai"
     simulated = False
+    prompt_version = PROMPT_VERSION
 
     def __init__(self, settings: Settings, client=None):
         if client is None and (not settings.openai_api_key or not settings.openai_api_key.get_secret_value().strip()):
             raise ProcessingError("llm_not_configured", "OpenAI requiere OPENAI_API_KEY; no se cambia a simulación automáticamente.")
         self.model = settings.openai_model
         self.max_tokens = settings.llm_max_tokens
+        self.gate = provider_gate(settings.llm_max_concurrency)
+        self.timeout = settings.llm_timeout_seconds
         self.client = client or OpenAI(
             api_key=settings.openai_api_key.get_secret_value(),
             timeout=settings.llm_timeout_seconds, max_retries=0,
         )
 
     def extract(self, pages: list[TextPage]) -> LLMResponse:
+        if not self.gate.acquire(timeout=self.timeout):
+            raise ProcessingError("llm_concurrency_limit", "No hay capacidad LLM disponible.")
+        try:
+            return self._extract(pages)
+        finally:
+            self.gate.release()
+
+    def _extract(self, pages: list[TextPage]) -> LLMResponse:
         try:
             response = self.client.chat.completions.create(
                 model=self.model, max_completion_tokens=self.max_tokens, store=False,

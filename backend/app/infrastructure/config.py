@@ -49,6 +49,11 @@ class Settings(BaseSettings):
     llm_timeout_seconds: int = Field(default=20, ge=1, le=120)
     llm_max_tokens: int = Field(default=4096, ge=256, le=16000)
     llm_max_retries: int = Field(default=2, ge=0, le=3)
+    llm_max_concurrency: int = Field(default=2, ge=1, le=16)
+    llm_run_max_calls: int = Field(default=12, ge=1, le=100)
+    llm_run_max_tokens: int = Field(default=120000, ge=1, le=2000000)
+    llm_run_max_cost_usd: Decimal | None = Field(default=None, gt=0, allow_inf_nan=False, max_digits=24, decimal_places=8)
+    quality_results_path: Path = Path(".local/quality")
     llm_input_usd_per_million: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False, max_digits=24, decimal_places=8)
     llm_output_usd_per_million: Decimal | None = Field(default=None, ge=0, allow_inf_nan=False, max_digits=24, decimal_places=8)
     langfuse_enabled: bool = False
@@ -67,7 +72,7 @@ class Settings(BaseSettings):
                 raise ValueError("Producción requiere DATABASE_URL explícita sin credenciales de demo")
         return self
 
-    @field_validator("llm_input_usd_per_million", "llm_output_usd_per_million", mode="before")
+    @field_validator("llm_input_usd_per_million", "llm_output_usd_per_million", "llm_run_max_cost_usd", mode="before")
     @classmethod
     def optional_prices(cls, value):
         if value == "":

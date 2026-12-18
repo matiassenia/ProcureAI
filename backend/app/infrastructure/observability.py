@@ -1,6 +1,6 @@
 import logging
 import re
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 
 import httpx
@@ -11,6 +11,8 @@ logger = logging.getLogger(__name__)
 ALLOWED_METADATA = {
     "provider", "model", "simulated", "real_calls", "attempt", "retry", "latency_ms",
     "input_tokens", "output_tokens", "estimated_cost_usd", "error_code",
+    "prompt_version", "node", "event", "dataset_version", "field_accuracy", "evidence_precision",
+    "requested_model", "resolved_model",
 }
 
 
@@ -49,6 +51,23 @@ class LangfuseMetadataObserver:
             {"id": str(uuid4()), "timestamp": timestamp, "type": "event-create",
              "body": {"id": str(uuid4()), "traceId": run_id, "name": "llm.attempt", "metadata": sanitized}},
         ]}
+        if sanitized.get("node") is not None:
+            payload["batch"][1]["body"]["name"] = "workflow." + str(sanitized["node"])
+        elif sanitized.get("attempt") is not None:
+            event = payload["batch"][1]
+            event["type"] = "generation-create"
+            start = datetime.now(timezone.utc) - timedelta(milliseconds=sanitized.get("latency_ms") or 0)
+            event["body"].update({"model": sanitized.get("model"), "startTime": start.isoformat(), "endTime": timestamp,
+                "usageDetails": {key: sanitized[source] for key, source in (("input", "input_tokens"), ("output", "output_tokens"))
+                                 if isinstance(sanitized.get(source), int)},
+                "level": "ERROR" if sanitized.get("error_code") else "DEFAULT"})
+        elif sanitized.get("dataset_version") is not None:
+            payload["batch"][1]["body"]["name"] = "quality.evaluation"
+            for name in ("field_accuracy", "evidence_precision"):
+                if isinstance(sanitized.get(name), (int, float)):
+                    payload["batch"].append({"id": str(uuid4()), "timestamp": timestamp, "type": "score-create",
+                        "body": {"id": str(uuid4()), "traceId": run_id, "name": name,
+                                 "value": sanitized[name], "dataType": "NUMERIC"}})
         try:
             auth = (settings.langfuse_public_key.get_secret_value(), settings.langfuse_secret_key.get_secret_value())
             url = settings.langfuse_base_url.rstrip("/") + "/api/public/ingestion"

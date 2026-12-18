@@ -12,6 +12,7 @@ from app.application.document_contracts import TextPage
 from app.application.errors import ProcessingError
 from app.application.evidence import validate_candidate
 from app.application.extraction import extract_with_retries
+from app.application.ai_budget import ExecutionBudget
 from app.application.fixtures import load_fixtures
 from app.application.reporting import build_drafts, build_report
 from app.application.workflow import execute_workflow
@@ -97,6 +98,8 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
     # Las tasas ficticias del escenario nunca se aplican implícitamente a compras creadas por el usuario.
     exchange_rates = [] if request.requisition_id else scenario.exchange_rates
     observer = LangfuseMetadataObserver(settings)
+    budget = ExecutionBudget(settings.llm_run_max_calls, settings.llm_run_max_tokens, settings.llm_run_max_cost_usd)
+    budget.restore(record.metrics)
 
     def save():
         if job_token:
@@ -115,6 +118,7 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
         record.current_node = node
         record.events = [*record.events, {"node": node, "event": event, "at": datetime.now(timezone.utc).isoformat()}]
         save()
+        observer.record(str(run_id), {"node": node, "event": event})
 
     def metric(item: dict):
         if item.get("outcome") == "started" and not item["simulated"]:
@@ -146,6 +150,7 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
         record.drafts = []
         record.events = [*record.events, {"node": error["node"], "event": "failed", "at": error["at"], "code": error["code"]}]
         save()
+        observer.record(str(run_id), {"node": error["node"], "event": "failed", "error_code": error["code"]})
 
     def ingestion(state):
         docs = []
@@ -215,7 +220,8 @@ def run_analysis(session: Session, run_id: UUID, settings: Settings, *, provider
                 selected_provider, state["pages"][selection.document_id], run_id=str(run_id),
                 document_id=selection.document_id, max_retries=settings.llm_max_retries, record=metric,
                 input_price=settings.llm_input_usd_per_million, output_price=settings.llm_output_usd_per_million,
-                before=metric if job_token else None,
+                before=metric,
+                budget=budget,
             )
             if job_token:
                 job = guard(session, run_id, job_token)

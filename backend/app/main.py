@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.api.schemas import DemoRequest, DocumentResponse, EvaluationSnapshot
 from app.api.document_routes import router as document_router
 from app.api.review_routes import router as review_router
+from app.api.ai_routes import router as ai_router
 from app.api.upload_limit import UploadLimitMiddleware
 from app.application.errors import ProcessingError
 from app.application.demo import run_demo
@@ -36,6 +37,7 @@ app.add_middleware(SecurityObservabilityMiddleware)
 app.include_router(auth_router)
 app.include_router(document_router)
 app.include_router(review_router)
+app.include_router(ai_router)
 
 
 @app.exception_handler(RequestValidationError)

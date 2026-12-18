@@ -40,6 +40,11 @@ x-backend: &backend
     LLM_TIMEOUT_SECONDS: ${LLM_TIMEOUT_SECONDS:-20}
     LLM_MAX_TOKENS: ${LLM_MAX_TOKENS:-4096}
     LLM_MAX_RETRIES: ${LLM_MAX_RETRIES:-2}
+    LLM_MAX_CONCURRENCY: ${LLM_MAX_CONCURRENCY:-2}
+    LLM_RUN_MAX_CALLS: ${LLM_RUN_MAX_CALLS:-12}
+    LLM_RUN_MAX_TOKENS: ${LLM_RUN_MAX_TOKENS:-120000}
+    LLM_RUN_MAX_COST_USD: ${LLM_RUN_MAX_COST_USD:-}
+    QUALITY_RESULTS_PATH: /data/quality
     LLM_INPUT_USD_PER_MILLION: ${LLM_INPUT_USD_PER_MILLION:-}
     LLM_OUTPUT_USD_PER_MILLION: ${LLM_OUTPUT_USD_PER_MILLION:-}
     LANGFUSE_ENABLED: ${LANGFUSE_ENABLED:-false}
@@ -72,7 +77,7 @@ services:
   api:
     <<: *backend
     ports: ["127.0.0.1:8000:8000"]
-    volumes: ["document_data:/data/documents"]
+    volumes: ["document_data:/data/documents", "quality_data:/data/quality"]
     depends_on:
       migrate: {condition: service_completed_successfully}
     healthcheck:
@@ -117,3 +122,4 @@ volumes:
   postgres_data:
   minio_data:
   document_data:
+  quality_data:
